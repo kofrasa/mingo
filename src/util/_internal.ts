@@ -71,10 +71,13 @@ export function mingoCmp(a: Any, b: Any, strictMode: boolean = false): number {
 
   if (typeA === typeB) {
     switch (typeA) {
-      case "number":
       case "string":
       case "boolean":
         return simpleCmp(a as Cmp, b as Cmp);
+      case "number":
+        if (Number.isNaN(a)) return -1;
+        if (Number.isNaN(b)) return 1;
+        return simpleCmp(a as number, b as number);
       case "date":
         return simpleCmp(+(a as Date), +(b as Date));
       case "regexp":

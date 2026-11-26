@@ -12,6 +12,7 @@ runTest(testPath(import.meta.url), {
     [[1.5, 1.5], true],
     [[1.5, 1], false],
     [[Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER], true],
+    [[NaN, NaN], true],
 
     // Strings
     [["hello", "hello"], true],
@@ -185,6 +186,8 @@ runTest(testPath(import.meta.url), {
     [[-1, -2], true],
     [[-2, -1], false],
     [[1000000, 999999], true],
+    [[NaN, -1], false],
+    [[-1, NaN], true],
 
     // Strings
     [["b", "a"], true],
