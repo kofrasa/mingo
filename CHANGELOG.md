@@ -1,11 +1,19 @@
 # Changelog
 
-## Unreleased
+## 7.2.8 / 2026-12-01
 
 **Fixes**
-- `$mod` query operator only matches numeric values, so `null`, booleans, strings, dates and nested arrays no longer match through JavaScript type coercion.
-- `$all` matches a non-array field that equals every listed value (and `null` matches missing fields), `$type` matches an array field when an element has the type, and `$elemMatch` with field criteria no longer matches scalar elements, as in MongoDB (#644).
-- `$dateAdd` and `$dateSubtract` with unit `month`, `quarter` or `year` clamp to the last day of the target month (`2024-01-31` + 1 month is `2024-02-29`, not `2024-03-02`), as in MongoDB.
+- Comparison with `NaN` values is stable and always the smallest when compared with a real number.
+- Allow several fields of the same positional element. (#639)
+- Allow multiple fields of the same positional element for update operations. (#640)
+- `$mod` query operator only matches numeric values, so `null`, booleans, strings, dates and nested arrays no longer match through JavaScript type coercion. (#642)
+- Expression `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte` and `$cmp` compare value and type using the BSON comparison order, and `$eq` compare arrays as whole values. (#643)
+- Accumulators `$firstN`, `$lastN`, `$minN`, `$maxN`, `$topN` and `$bottomN` now resolves field paths correctly against the group key. (#643)
+- `$all` matches a non-array field that equals every listed value, `null` matches missing fields, `$type` matches an array field when an element has the type, and `$elemMatch` with field criteria no longer matches scalar elements (#644).
+- `$lookup` no longer not adds undefined for unmatched array values. (#645)
+- `$week` and `$isoWeekYear`, count Sunday weeks and ISO years right at year edges. (#651)
+- `$dateAdd` and `$dateSubtract` with unit `month`, `quarter` or `year` clamp to the last day of the target month (`2024-01-31` + 1 month is `2024-02-29`, not `2024-03-02`), as in MongoDB. (#653)
+
 
 ## 7.2.7 / 2026-10-30
 
