@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+**Fixes**
+- `$dateFromParts` defaults `month` and `day` to 1, carries out-of-range parts into the next part (`{year: 2017, month: 2, day: 30}` is `2017-03-02`, not `2017-02-28`), and supports `isoWeekYear`, `isoWeek` and `isoDayOfWeek`, as in MongoDB.
+
 ## 7.2.8 / 2026-12-01
 
 **Fixes**
