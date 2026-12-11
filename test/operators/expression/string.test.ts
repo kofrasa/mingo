@@ -80,6 +80,7 @@ support.runTest("operators/expression/string", {
   $strcasecmp: [
     [[null, undefined], 0],
     [[12, "23"], Error("array of string")],
+    [["Ａ", "😀"], -1],
     [["13Q1", "13q4"], -1],
     [["13Q4", "13q4"], 0],
     [["14Q2", "13q4"], 1]

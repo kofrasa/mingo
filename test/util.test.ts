@@ -113,10 +113,49 @@ describe("util", () => {
       });
     }
 
+    it.each([
+      ["Ａ", "😀"],
+      ["\uFFFD", "😀"],
+      ["\uE000", "𝔸"],
+      ["aＡ", "a😀"],
+      ["A", "a"],
+      ["a", "ab"],
+      ["é", "中"],
+      ["😀", "😁"]
+    ])("orders %s before %s", (a, b) => {
+      expect(compare(a, b)).toBe(-1);
+      expect(compare(b, a)).toBe(1);
+    });
+
+    it("matches UTF-8 byte comparison for random Unicode strings", () => {
+      const encoder = new TextEncoder();
+      const compareBytes = (a: Uint8Array, b: Uint8Array) => {
+        const len = Math.min(a.length, b.length);
+        for (let i = 0; i < len; i++) if (a[i] !== b[i]) return a[i] - b[i];
+        return a.length - b.length;
+      };
+      const alphabet = Array.from("aZ0é中\uD7FF\uE000Ａ\uFFFD\uFFFF𐀀𝔸😀😁");
+      let seed = 42;
+      const next = (n: number) => (seed = (seed * 16807) % 2147483647) % n;
+      const word = () =>
+        Array.from({ length: 8 }, () => alphabet[next(alphabet.length)]).join(
+          ""
+        );
+
+      for (let i = 0; i < 1024; i++) {
+        const a = word();
+        const b = word();
+        expect(Math.sign(compare(a, b))).toBe(
+          Math.sign(compareBytes(encoder.encode(a), encoder.encode(b)))
+        );
+      }
+    });
+
     it("should compare objects by keys then values", () => {
       // keys
       expect(compare({ a: 1, b: 2 }, { a: 1, c: 1 })).toEqual(-1);
       expect(compare({ a: 1, c: 1 }, { a: 1, b: 2 })).toEqual(1);
+      expect(compare({ Ａ: 1 }, { "😀": 1 })).toBe(-1);
       // values
       expect(compare({ a: 1, c: 2 }, { a: 1, c: 5 })).toEqual(-1);
       expect(compare({ a: 1, c: 5 }, { a: 1, c: 2 })).toEqual(1);

@@ -37,8 +37,21 @@ const SORT_ORDER: Record<string, number> = {
   function: 12
 };
 
-type Cmp = string | number | boolean;
-export const simpleCmp = <T = Cmp>(a: T, b: T) => (a < b ? -1 : a > b ? 1 : 0);
+const simpleCmp = <T extends number | boolean>(a: T, b: T) =>
+  a < b ? -1 : a > b ? 1 : 0;
+
+/** UTF-8 byte order is code point order; no need to encode either string. */
+export function compareStrings(a: string, b: string): number {
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const x = a.codePointAt(i)!;
+    const y = b.codePointAt(i)!;
+    if (x !== y) return x < y ? -1 : 1;
+    if (x > 0xffff) i++;
+  }
+  return simpleCmp(a.length, b.length);
+}
+
 const typedArraysCmp = (a: ArrayBufferView, b: ArrayBufferView): number => {
   const bytesA = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
   const bytesB = new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
@@ -72,8 +85,9 @@ export function mingoCmp(a: Any, b: Any, strictMode: boolean = false): number {
   if (typeA === typeB) {
     switch (typeA) {
       case "string":
+        return compareStrings(a as string, b as string);
       case "boolean":
-        return simpleCmp(a as Cmp, b as Cmp);
+        return simpleCmp(a as boolean, b as boolean);
       case "number":
         if (Number.isNaN(a)) return -1;
         if (Number.isNaN(b)) return 1;
@@ -81,9 +95,9 @@ export function mingoCmp(a: Any, b: Any, strictMode: boolean = false): number {
       case "date":
         return simpleCmp(+(a as Date), +(b as Date));
       case "regexp":
-        if ((neq = simpleCmp((a as RegExp).source, (b as RegExp).source)))
+        if ((neq = compareStrings((a as RegExp).source, (b as RegExp).source)))
           return neq;
-        return simpleCmp((a as RegExp).flags, (b as RegExp).flags);
+        return compareStrings((a as RegExp).flags, (b as RegExp).flags);
       case "arraybuffer":
         return typedArraysCmp(a as ArrayBufferView, b as ArrayBufferView);
       case "array": {
@@ -98,13 +112,13 @@ export function mingoCmp(a: Any, b: Any, strictMode: boolean = false): number {
         if (typeA !== "object") {
           // short-cut when objects are the same type and have toString().
           if (a?.constructor === b?.constructor && hasCustomString(a))
-            return simpleCmp((a as Str).toString(), (b as Str).toString());
+            return compareStrings((a as Str).toString(), (b as Str).toString());
         }
         // plain objects
         const objA = a as AnyObject;
         const objB = b as AnyObject;
-        const keysA = Object.keys(objA).sort();
-        const keysB = Object.keys(objB).sort();
+        const keysA = Object.keys(objA).sort(compareStrings);
+        const keysB = Object.keys(objB).sort(compareStrings);
         const size = Math.min(keysA.length, keysB.length);
         // from test observation - object comparison in MongoDB is not stable and can return different results for the same static objects.
         // unlike MongoDB, keys are sorted for comparison to provide some stability before compariing in order of field types, then field names, then field values.
@@ -114,7 +128,7 @@ export function mingoCmp(a: Any, b: Any, strictMode: boolean = false): number {
           const ta = SORT_ORDER[typeOf(objA[ka])] ?? Number.MAX_VALUE;
           const tb = SORT_ORDER[typeOf(objB[kb])] ?? Number.MAX_VALUE;
           if ((neq = simpleCmp(ta, tb))) return neq;
-          if ((neq = simpleCmp(ka, kb))) return neq;
+          if ((neq = compareStrings(ka, kb))) return neq;
           if ((neq = mingoCmp(objA[ka], objB[kb]))) return neq;
         }
         if ((neq = mingoCmp(keysA.length, keysB.length))) return neq;
@@ -151,7 +165,7 @@ export function mingoCmp(a: Any, b: Any, strictMode: boolean = false): number {
   const orderB = SORT_ORDER[typeB] ?? Number.MAX_VALUE;
   return orderA !== orderB
     ? simpleCmp(orderA, orderB)
-    : simpleCmp(typeA, typeB);
+    : compareStrings(typeA, typeB);
 }
 
 /**

@@ -54,6 +54,18 @@ describe(testPath(import.meta.url), () => {
     ]);
   });
 
+  it("sorts strings in UTF-8 byte order unless given a collation", () => {
+    const names = ["😀", "Ａ", "a", "中"];
+    const docs = names.map(name => ({ name }));
+    const sorted = ["a", "中", "Ａ", "😀"];
+    expect(aggregate(docs, [{ $sort: { name: 1 } }]).map(d => d.name)).toEqual(
+      sorted
+    );
+    expect(aggregate(docs, [{ $sort: { name: -1 } }]).map(d => d.name)).toEqual(
+      sorted.reverse()
+    );
+  });
+
   it("can sort with collation", () => {
     const result = aggregate(
       [
