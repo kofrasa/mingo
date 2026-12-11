@@ -33,10 +33,70 @@ runTest(testPath(import.meta.url), {
     fixture("2021-12-01T00:00:00Z", 2022, 0, 1),
     fixture("2021-12-31T00:00:00Z", 2022, 1, 0),
     fixture("2016-02-29T00:00:00Z", 2016, 2, 29), // leap year
+    fixture("2017-03-02T00:00:00Z", 2017, 2, 30), // carry into next month
+    [{ year: 2017 }, new Date("2017-01-01T00:00:00Z")], // month and day default to 1
+    [{ year: 2017, month: 3 }, new Date("2017-03-01T00:00:00Z")],
+    // ISO week dates. 2009-W01-1 is 2008-12-29 and 2009-W53-7 is 2010-01-03.
+    [{ isoWeekYear: 2009 }, new Date("2008-12-29T00:00:00Z")],
+    [
+      { isoWeekYear: 2009, isoWeek: 53, isoDayOfWeek: 7 },
+      new Date("2010-01-03T00:00:00Z")
+    ],
     // MongoDB examples
     fixture("2017-02-08T12:00:00Z", 2017, 2, 8, 12),
     fixture("2018-02-01T12:00:00Z", 2017, 14, 1, 12),
     fixture("2017-01-31T12:00:00Z", 2017, 2, 0, 12),
-    fixtureWithTz("2017-01-01T04:46:12Z", "-0500", 2016, 12, 31, 23, 46, 12)
+    fixtureWithTz("2017-01-01T04:46:12Z", "-0500", 2016, 12, 31, 23, 46, 12),
+    [
+      { isoWeekYear: 2017, isoWeek: 6, isoDayOfWeek: 3, hour: 12 },
+      new Date("2017-02-08T12:00:00Z")
+    ],
+    // MongoDB server tests (jstests/aggregation/expressions/date_from_parts.js)
+    [{ year: 1 }, new Date("0001-01-01T00:00:00Z")],
+    [{ year: 2017, month: -1 }, new Date("2016-11-01T00:00:00Z")],
+    [{ year: 2017, month: 13 }, new Date("2018-01-01T00:00:00Z")],
+    [{ year: 2017, day: -1 }, new Date("2016-12-30T00:00:00Z")],
+    [{ year: 2017, day: 61 }, new Date("2017-03-02T00:00:00Z")],
+    [{ year: 2017, hour: 25 }, new Date("2017-01-02T01:00:00Z")],
+    [{ year: 2017, minute: -1 }, new Date("2016-12-31T23:59:00Z")],
+    [{ year: 2017, second: 61 }, new Date("2017-01-01T00:01:01Z")],
+    [
+      { year: 1970, millisecond: 1502095918551 },
+      new Date("2017-08-07T08:51:58.551Z")
+    ],
+    [
+      { year: 2017, minute: 6, second: 19, millisecond: 15 },
+      new Date("2017-01-01T00:06:19.015Z")
+    ],
+    [
+      { isoWeekYear: 2017, isoWeek: 6, isoDayOfWeek: 4 },
+      new Date("2017-02-09T00:00:00Z")
+    ],
+    [
+      {
+        isoWeekYear: 2017,
+        isoWeek: 25,
+        isoDayOfWeek: 1,
+        hour: 15,
+        minute: 1,
+        second: 51,
+        millisecond: 551,
+        timezone: "-0320"
+      },
+      new Date("2017-06-19T18:21:51.551Z")
+    ],
+    [
+      {
+        year: 2017,
+        month: 6,
+        day: 19,
+        hour: 15,
+        minute: 1,
+        second: 51,
+        millisecond: 551,
+        timezone: "-0320"
+      },
+      new Date("2017-06-19T18:21:51.551Z")
+    ]
   ]
 });

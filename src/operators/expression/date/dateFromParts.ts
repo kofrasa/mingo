@@ -1,16 +1,14 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
-import {
-  DATE_PART_INTERVAL,
-  isLeapYear,
-  MINUTES_PER_HOUR,
-  parseTimezone
-} from "./_internal";
+import { parseTimezone } from "./_internal";
 
 interface DateArgs extends AnyObject {
   year: number;
   month?: number;
   day?: number;
+  isoWeekYear?: number;
+  isoWeek?: number;
+  isoDayOfWeek?: number;
   hour?: number;
   minute?: number;
   second?: number;
@@ -18,73 +16,36 @@ interface DateArgs extends AnyObject {
   timezone?: string;
 }
 
-const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
-// eslint-disable @typescript-eslint/no-unnecessary-type-assertion
-const getDaysInMonth = (date: Required<DateArgs>): number => {
-  return date.month == 2 && isLeapYear(date.year)
-    ? 29
-    : DAYS_IN_MONTH[date.month - 1];
-};
-
 /**
  * Constructs and returns a Date object given the date’s constituent properties.
  */
 export const $dateFromParts = (obj: AnyObject, expr: Any, options: Options) => {
-  const args = evalExpr(obj, expr, options) as Required<DateArgs>;
+  const args = evalExpr(obj, expr, options) as DateArgs;
   const minuteOffset = parseTimezone(args.timezone, new Date());
 
-  // assign default and adjust value ranges of the different parts
-
-  for (let i = DATE_PART_INTERVAL.length - 1, remainder = 0; i >= 0; i--) {
-    const datePartInterval = DATE_PART_INTERVAL[i];
-    const k = datePartInterval[0] as string;
-    const min = datePartInterval[1] as number;
-    const max = datePartInterval[2] as number;
-
-    // add remainder from previous part. units should already be correct
-    let part = ((args[k] as number) || 0) + remainder;
-
-    // reset remainder now that it's been used.
-    remainder = 0;
-
-    // 1. compute the remainder for the next part
-    // 2. adjust the current part to a valid range
-    // 3. assign back to 'args'
-    const limit = max + 1;
-
-    // invert timezone to adjust the hours to UTC
-    if (k == "hour") part += Math.floor(minuteOffset / MINUTES_PER_HOUR) * -1;
-    if (k == "minute") part += (minuteOffset % MINUTES_PER_HOUR) * -1;
-
-    // smaller than lower bound
-    if (part < min) {
-      const delta = min - part;
-      remainder = -1 * Math.ceil(delta / limit);
-      part = limit - (delta % limit);
-    } else if (part > max) {
-      // offset with the 'min' value to adjust non-zero date parts correctly
-      part += min;
-      remainder = Math.trunc(part / limit);
-      part %= limit;
-    }
-
-    // reassign
-    args[k] = part;
+  // The UTC setters carry out-of-range values into the next part like MongoDB.
+  // Unlike Date.UTC, setUTCFullYear does not map years 0-99 to 1900-1999.
+  const date = new Date(0);
+  if (args.isoWeekYear !== undefined) {
+    // ordinal date = week * 7 + weekday - (weekday of 4 January + 3)
+    // See https://en.wikipedia.org/wiki/ISO_week_date
+    date.setUTCFullYear(args.isoWeekYear, 0, 4);
+    const ordinal =
+      (args.isoWeek ?? 1) * 7 +
+      (args.isoDayOfWeek ?? 1) -
+      ((date.getUTCDay() || 7) + 3);
+    date.setUTCFullYear(args.isoWeekYear, 0, ordinal);
+  } else {
+    date.setUTCFullYear(args.year, (args.month ?? 1) - 1, args.day ?? 1);
   }
 
-  // adjust end of month to correctly handle overflows
-  args.day = Math.min(args.day, getDaysInMonth(args));
-
-  return new Date(
-    Date.UTC(
-      args.year,
-      args.month - 1,
-      args.day,
-      args.hour,
-      args.minute,
-      args.second,
-      args.millisecond
-    )
+  // invert timezone to adjust the time to UTC
+  date.setUTCHours(
+    args.hour ?? 0,
+    (args.minute ?? 0) - minuteOffset,
+    args.second ?? 0,
+    args.millisecond ?? 0
   );
+
+  return date;
 };

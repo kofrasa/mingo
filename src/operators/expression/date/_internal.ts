@@ -120,17 +120,6 @@ export const TIMEUNIT_IN_MILLIS: Readonly<
 // default format if unspecified
 export const DATE_FORMAT = "%Y-%m-%dT%H:%M:%S.%LZ";
 
-// Inclusive interval of date parts
-export const DATE_PART_INTERVAL = [
-  ["year", 0, 9999] as const,
-  ["month", 1, 12] as const,
-  ["day", 1, 31] as const,
-  ["hour", 0, 23] as const,
-  ["minute", 0, 59] as const,
-  ["second", 0, 59] as const,
-  ["millisecond", 0, 999] as const
-] as const;
-
 export interface DatePartFormatter {
   name: string;
   padding: number;
