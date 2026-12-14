@@ -107,4 +107,71 @@ describe(testPath("accumulator/median"), () => {
       { studentId: "2358", test01_median: 64 }
     ]);
   });
+
+  describe("sorts numbers by value, not as text", () => {
+    const docs = [{ x: 10 }, { x: 1 }, { x: 2 }];
+
+    it("as an accumulator", () => {
+      const result = aggregate(
+        docs,
+        [
+          {
+            $group: {
+              _id: null,
+              median: { $median: { input: "$x", method: "approximate" } }
+            }
+          }
+        ],
+        options
+      );
+      expect(result).toEqual([{ _id: null, median: 2 }]);
+    });
+
+    it("in a $setWindowFields Stage", () => {
+      const result = aggregate(
+        docs,
+        [
+          {
+            $setWindowFields: {
+              sortBy: { x: 1 },
+              output: {
+                median: {
+                  $median: { input: "$x", method: "approximate" },
+                  window: { documents: ["unbounded", "unbounded"] }
+                }
+              }
+            }
+          },
+          { $project: { _id: 0 } }
+        ],
+        options
+      );
+      expect(result).toEqual([
+        { x: 1, median: 2 },
+        { x: 2, median: 2 },
+        { x: 10, median: 2 }
+      ]);
+    });
+
+    it.each([
+      [[1, 2, 10], 2],
+      [[-1, -2, -10], -2],
+      [[0.5, 2.5, 10.5], 2.5],
+      [["a", 9, null, 10, true, 100], 10]
+    ])("in a $project Stage: %j => %j", (input, expected) => {
+      const result = aggregate(
+        [{ input }],
+        [
+          {
+            $project: {
+              _id: 0,
+              median: { $median: { input: "$input", method: "approximate" } }
+            }
+          }
+        ],
+        options
+      );
+      expect(result).toEqual([{ median: expected }]);
+    });
+  });
 });
