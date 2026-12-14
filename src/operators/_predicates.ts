@@ -169,7 +169,11 @@ export function $gte(a: Any, b: Any, _options?: Options): boolean {
  */
 export function $mod(a: Any, b: number[], _options: Options): boolean {
   return ensureArray(a).some(
-    (x: Any) => isNumber(x) && b.length === 2 && x % b[0] === b[1]
+    (x: Any) =>
+      isNumber(x) &&
+      b.length === 2 &&
+      // MongoDB truncates the value, divisor and remainder toward zero.
+      Math.trunc(x) % Math.trunc(b[0]) === Math.trunc(b[1])
   );
 }
 
@@ -291,6 +295,9 @@ export function $type(
 }
 
 function queryCmp(a: Any, b: Any, expectedValues: number[]): boolean {
+  // MongoDB treats a missing field as null, so `$gte: null` and `$lte: null` match it.
+  // https://www.mongodb.com/docs/manual/reference/bson-type-comparison-order/
+  if (b === null && a === undefined && expectedValues.includes(0)) return true;
   return ensureArray(a).some(
     v => typeOf(v) === typeOf(b) && expectedValues.includes(compare(v, b))
   );
