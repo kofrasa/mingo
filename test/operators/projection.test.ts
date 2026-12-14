@@ -426,6 +426,22 @@ describe(testPath(import.meta.url), () => {
       ]);
     });
 
+    it("project the first match when the array has more than 10 items", () => {
+      const nums = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+      expect(
+        find([{ _id: 1, nums }], { nums: { $gte: 2 } }, { "nums.$": 1 }).all()
+      ).toEqual([{ _id: 1, nums: [2] }]);
+
+      const grades = nums.map(n => ({ grade: n * 10 }));
+      expect(
+        find(
+          [{ _id: 1, grades }],
+          { "grades.grade": { $gte: 30 } },
+          { "grades.$": 1 }
+        ).all()
+      ).toEqual([{ _id: 1, grades: [{ grade: 30 }] }]);
+    });
+
     it("project positional item on $elemMatch", () => {
       const result = find(
         grades,
