@@ -103,6 +103,29 @@ describe(testPath("accumulator/percentile"), () => {
     ]);
   });
 
+  it("should sort numbers by value in a $project Stage", () => {
+    const result = aggregate(
+      [{ scores: [10, 1, 2] }],
+      [
+        {
+          $project: {
+            _id: 0,
+            testPercentiles: {
+              $percentile: {
+                input: "$scores",
+                p: [0, 0.5, 1],
+                method: "approximate"
+              }
+            }
+          }
+        }
+      ],
+      options
+    );
+
+    expect(result).toEqual([{ testPercentiles: [1, 2, 10] }]);
+  });
+
   it("should Use $percentile in a $setWindowField Stage", () => {
     const result = aggregate(
       input,
@@ -156,7 +179,13 @@ describe(testPath("accumulator/percentile"), () => {
     [[60, 64, 67], 0.1, [60.8, 60]],
     [[60, 64, 67], 0.5, [64, 64]],
     [[60, 64, 67], 0.9, [66.4, 67]],
-    [[60, 64, 67], 1.0, [67, 67]]
+    [[60, 64, 67], 1.0, [67, 67]],
+    // sort numbers by value, not as text, and ignore non-numeric values
+    [[1, 2, 10], 0.5, [2, 2]],
+    [[1, 2, 10], 1.0, [10, 10]],
+    [[-1, -2, -10], 0.5, [-2, -2]],
+    [[0.5, 2.5, 10.5], 0.5, [2.5, 2.5]],
+    [["a", 9, null, 10, true, 100], 0.5, [10, 10]]
   ])(
     "should compute Pct(%p,%p) => %p (exact, approximate)",
     (X, p, results) => {
