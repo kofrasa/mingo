@@ -166,10 +166,15 @@ export function $gte(a: Any, b: Any, _options?: Options): boolean {
 /**
  * Performs a modulo operation on the value of a field and selects documents with a specified result.
  * Only numeric values match, to avoid JavaScript type coercion (e.g. `null % 5 === 0`).
+ * Like MongoDB, decimal values of the divisor, remainder and field are truncated toward zero.
+ * An argument that is not an array of two finite numbers matches nothing (MongoDB rejects it).
  */
 export function $mod(a: Any, b: number[], _options: Options): boolean {
+  if (!isArray(b) || b.length !== 2 || !b.every(Number.isFinite)) return false;
+  const divisor = Math.trunc(b[0]);
+  const remainder = Math.trunc(b[1]);
   return ensureArray(a).some(
-    (x: Any) => isNumber(x) && b.length === 2 && x % b[0] === b[1]
+    (x: Any) => isNumber(x) && Math.trunc(x) % divisor === remainder
   );
 }
 
