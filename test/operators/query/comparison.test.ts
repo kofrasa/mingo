@@ -216,6 +216,27 @@ describe("operators/query/comparison", () => {
       ]);
     });
 
+    // MongoDB converts the values to 64-bit integers and does not match values out of range.
+    it.each([
+      ["field value above the range", { a: 1e20 }, [3, 1]],
+      ["field value 2^63", { a: 2 ** 63 }, [2, 0]],
+      ["field value below the range", { a: -1e19 }, [2, 0]],
+      ["divisor above the range", { a: 5 }, [1e20, 5]]
+    ])("does not match a value outside the 64-bit range: %s", (_, doc, mod) => {
+      expect(new Query({ a: { $mod: mod } }, DEFAULT_OPTS).test(doc)).toBe(
+        false
+      );
+    });
+
+    it.each([
+      ["largest double below 2^63", { a: 2 ** 63 - 1024 }, [2, 0]],
+      ["-2^63", { a: -(2 ** 63) }, [2, 0]]
+    ])("matches a value inside the 64-bit range: %s", (_, doc, mod) => {
+      expect(new Query({ a: { $mod: mod } }, DEFAULT_OPTS).test(doc)).toBe(
+        true
+      );
+    });
+
     describe("truncates decimal values toward zero", () => {
       // https://www.mongodb.com/docs/manual/reference/operator/query/mod/#floating-point-arguments
       const inventory = [
