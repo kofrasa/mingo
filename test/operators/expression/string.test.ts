@@ -1114,6 +1114,52 @@ support.runTestPipeline("$regexFindAll operator", [
   // }
 
   {
+    message:
+      "$regexFindAll 'idx' of every match is from the start of the input",
+    input: [{ _id: 1, text: "a1b2c3" }],
+    pipeline: [
+      {
+        $project: {
+          all: { $regexFindAll: { input: "$text", regex: "([a-c][1-3])" } },
+          anchored: { $regexFindAll: { input: "$text", regex: "^[a-c][1-3]" } }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        all: [
+          { match: "a1", idx: 0, captures: ["a1"] },
+          { match: "b2", idx: 2, captures: ["b2"] },
+          { match: "c3", idx: 4, captures: ["c3"] }
+        ],
+        anchored: [{ match: "a1", idx: 0, captures: [] }]
+      }
+    ]
+  },
+
+  {
+    message: "$regexFindAll moves past an empty match",
+    input: [{ _id: 1, text: "aéé" }],
+    pipeline: [
+      {
+        $project: {
+          returnObject: { $regexFindAll: { input: "$text", regex: "(?=é)" } }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        returnObject: [
+          { match: "", idx: 1, captures: [] },
+          { match: "", idx: 2, captures: [] }
+        ]
+      }
+    ]
+  },
+
+  {
     message: "$regexFindAll to Parse Email from String",
     input: [
       {
