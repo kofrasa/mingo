@@ -1139,6 +1139,29 @@ support.runTestPipeline("$regexFindAll operator", [
   },
 
   {
+    message: "$regexFind and $regexFindAll count 'idx' in code points",
+    input: [{ _id: 1, text: "😀a1b2" }],
+    pipeline: [
+      {
+        $project: {
+          first: { $regexFind: { input: "$text", regex: "[a-c][1-3]" } },
+          all: { $regexFindAll: { input: "$text", regex: "[a-c][1-3]" } }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        first: { match: "a1", idx: 1, captures: [] },
+        all: [
+          { match: "a1", idx: 1, captures: [] },
+          { match: "b2", idx: 3, captures: [] }
+        ]
+      }
+    ]
+  },
+
+  {
     message: "$regexFindAll moves past an empty match",
     input: [{ _id: 1, text: "aéé" }],
     pipeline: [

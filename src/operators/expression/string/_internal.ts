@@ -95,14 +95,19 @@ export function regexSearch(
 
   let m: RegExpExecArray | null;
   const matches = new Array<Any>();
+  // MongoDB counts `idx` in code points, `m.index` is in UTF-16 units.
+  let idx = 0;
+  let prev = 0;
   while ((m = re.exec(input))) {
+    idx += [...input.slice(prev, m.index)].length;
+    prev = m.index;
     const result: {
       match: string;
       idx: number;
       captures: Array<string | null>;
     } = {
       match: m[0],
-      idx: m.index,
+      idx,
       captures: []
     };
     for (let i = 1; i < m.length; i++) result.captures.push(m[i] || null);
