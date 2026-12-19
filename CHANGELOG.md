@@ -6,6 +6,8 @@
 - `$dateFromParts` defaults `month` and `day` to 1, carries out-of-range parts into the next part (`{year: 2017, month: 2, day: 30}` is `2017-03-02`, not `2017-02-28`), and supports `isoWeekYear`, `isoWeek` and `isoDayOfWeek`, as in MongoDB.
 - `$median` and `$percentile` sort numbers by value, not as text (`$median` of `[1, 2, 10]` is `2`, not `10`), as in MongoDB.
 - `$mod` query operator truncates decimal values of the divisor, the remainder and the field toward zero (`{ $mod: [4.5, 0] }` is `{ $mod: [4, 0] }`, and `11.5` matches `{ $mod: [2, 1] }`), as in MongoDB. An argument that is not two finite numbers matches nothing, and values outside the 64-bit integer range do not match.
+- `$regexFindAll` returns the `idx` of every match from the start of the input (it was wrong from the third match on), matches `^` only at the start, and no longer loops forever on an empty match, as in MongoDB.
+- `$regexFind` and `$regexFindAll` return `idx` in code points, so characters above `U+FFFF` such as emoji count as one, as in MongoDB.
 
 ## 7.2.8 / 2026-12-01
 
