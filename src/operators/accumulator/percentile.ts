@@ -1,6 +1,7 @@
 import { Any, Options } from "../../types";
 import {
   assert,
+  compare,
   findInsertIndex,
   has,
   isArray,
@@ -28,7 +29,7 @@ export const $percentile = (
 
   // MongoDB uses the t-digest algorithm to estimate percentiles.
   // Since this library expects all data in memory we use the linear interpolation method.
-  const X = $push(coll, expr.input, options).filter(isNumber).sort();
+  const X = $push(coll, expr.input, options).filter(isNumber).sort(compare);
   const centiles = $push(expr.p, "$$CURRENT", options) as number[];
   const method = expr.method || "approximate";
 

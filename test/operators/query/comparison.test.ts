@@ -162,6 +162,128 @@ describe("operators/query/comparison", () => {
         find(docs, { a: { $mod: [5, 0] } }, {}, DEFAULT_OPTS).all()
       ).toEqual([{ a: 10 }, { a: [5] }]);
     });
+
+    it.each([
+      ["remainder null", [4, null]],
+      ["remainder string", [4, "0"]],
+      ["remainder boolean", [4, false]],
+      ["divisor string", ["4", 0]],
+      ["divisor Infinity", [Infinity, 12]],
+      ["divisor truncated to 0", [0.5, 0]],
+      ["not an array", null]
+    ])("does not match a malformed argument: %s", (_, mod) => {
+      const q = new Query({ a: { $mod: mod } }, DEFAULT_OPTS);
+      expect(q.test({ a: 12 })).toEqual(false);
+      expect(q.test({})).toEqual(false);
+    });
+
+    it("matches the issue #659 selectors", () => {
+      const docs = [
+        { id: "d01", age: 9, nums: [1, 2, 3] },
+        { id: "d02", age: 10, nums: [] },
+        { id: "d03", age: 11.5, nums: [6, 7.5] },
+        { id: "d04", age: -7, nums: [-4, 9] },
+        { id: "d05" },
+        { id: "d06", age: 0, nums: [0] },
+        { id: "d07", age: 12, nums: [12, 15, 18] },
+        { id: "d08", age: 21, nums: [21] },
+        { id: "d09", age: 3, nums: [3, 3] },
+        { id: "d10", age: 6, nums: [100] }
+      ];
+      const ids = (q: AnyObject) =>
+        find(docs, q, {}, DEFAULT_OPTS)
+          .all()
+          .map(o => o.id);
+      expect(ids({ age: { $mod: [2, 1] } })).toEqual([
+        "d01",
+        "d03",
+        "d08",
+        "d09"
+      ]);
+      expect(ids({ age: { $mod: [2.5, 1] } })).toEqual([
+        "d01",
+        "d03",
+        "d08",
+        "d09"
+      ]);
+      expect(ids({ nums: { $elemMatch: { $mod: [2, 1] } } })).toEqual([
+        "d01",
+        "d03",
+        "d04",
+        "d07",
+        "d08",
+        "d09"
+      ]);
+    });
+
+    // MongoDB converts the values to 64-bit integers and does not match values out of range.
+    it.each([
+      ["field value above the range", { a: 1e20 }, [3, 1]],
+      ["field value 2^63", { a: 2 ** 63 }, [2, 0]],
+      ["field value below the range", { a: -1e19 }, [2, 0]],
+      ["divisor above the range", { a: 5 }, [1e20, 5]]
+    ])("does not match a value outside the 64-bit range: %s", (_, doc, mod) => {
+      expect(new Query({ a: { $mod: mod } }, DEFAULT_OPTS).test(doc)).toBe(
+        false
+      );
+    });
+
+    it.each([
+      ["largest double below 2^63", { a: 2 ** 63 - 1024 }, [2, 0]],
+      ["-2^63", { a: -(2 ** 63) }, [2, 0]]
+    ])("matches a value inside the 64-bit range: %s", (_, doc, mod) => {
+      expect(new Query({ a: { $mod: mod } }, DEFAULT_OPTS).test(doc)).toBe(
+        true
+      );
+    });
+
+    describe("truncates decimal values toward zero", () => {
+      // https://www.mongodb.com/docs/manual/reference/operator/query/mod/#floating-point-arguments
+      const inventory = [
+        { _id: 1, item: "abc123", qty: 0 },
+        { _id: 2, item: "xyz123", qty: 5 },
+        { _id: 3, item: "ijk123", qty: 12 }
+      ];
+
+      it.each([[4.0], [4.5], [4.99]])("divisor %s", divisor => {
+        expect(
+          find(inventory, { qty: { $mod: [divisor, 0] } }, {}, DEFAULT_OPTS)
+            .all()
+            .map(o => o._id)
+        ).toEqual([1, 3]);
+      });
+
+      it.each([
+        ["remainder", { a: 11 }, [2, 1.5]],
+        ["negative remainder", { a: -11 }, [2, -1.5]],
+        ["field value", { a: 11.5 }, [2, 1]],
+        ["negative field value", { a: -11.5 }, [2, -1]],
+        ["array element", { a: [6, 7.5] }, [2, 1]],
+        ["divisor, remainder and field value", { a: 11.5 }, [2.5, 1.9]]
+      ])("%s", (_, doc, mod) => {
+        expect(new Query({ a: { $mod: mod } }, DEFAULT_OPTS).test(doc)).toBe(
+          true
+        );
+      });
+
+      it("matches elements with $elemMatch", () => {
+        const docs = [
+          { _id: 1, nums: [1, 2, 3] },
+          { _id: 2, nums: [6, 7.5] },
+          { _id: 3, nums: [0, 2.5] }
+        ];
+        expect(
+          find(
+            docs,
+            { nums: { $elemMatch: { $mod: [2, 1] } } },
+            {},
+            DEFAULT_OPTS
+          )
+            .all()
+            .map(o => o._id)
+        ).toEqual([1, 2]);
+      });
+    });
   });
 
   it("can match non-primitive values with $in", () => {

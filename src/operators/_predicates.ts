@@ -163,18 +163,27 @@ export function $gte(a: Any, b: Any, _options?: Options): boolean {
   return queryCmp(a, b, [0, 1]);
 }
 
+/** Checks that an integral number fits in a signed 64-bit integer, like MongoDB's `long`. */
+const isInt64 = (n: number) => n >= -(2 ** 63) && n < 2 ** 63;
+
 /**
  * Performs a modulo operation on the value of a field and selects documents with a specified result.
  * Only numeric values match, to avoid JavaScript type coercion (e.g. `null % 5 === 0`).
+ * Like MongoDB, decimal values of the divisor, remainder and field are truncated toward zero.
+ * An argument that is not an array of two finite numbers matches nothing (MongoDB rejects it).
+ * A field value outside the 64-bit integer range does not match, as in MongoDB.
+ * A divisor or remainder outside that range matches nothing (MongoDB rejects it).
  */
 export function $mod(a: Any, b: number[], _options: Options): boolean {
-  return ensureArray(a).some(
-    (x: Any) =>
-      isNumber(x) &&
-      b.length === 2 &&
-      // MongoDB truncates the value, divisor and remainder toward zero.
-      Math.trunc(x) % Math.trunc(b[0]) === Math.trunc(b[1])
-  );
+  if (!isArray(b) || b.length !== 2 || !b.every(Number.isFinite)) return false;
+  const divisor = Math.trunc(b[0]);
+  const remainder = Math.trunc(b[1]);
+  if (!isInt64(divisor) || !isInt64(remainder)) return false;
+  return ensureArray(a).some((x: Any) => {
+    if (!isNumber(x)) return false;
+    const n = Math.trunc(x);
+    return isInt64(n) && n % divisor === remainder;
+  });
 }
 
 /**
