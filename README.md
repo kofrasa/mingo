@@ -41,7 +41,7 @@ Use the <a href="http://kofrasa.github.io/mingo/demo.html" target="_blank" rel="
 ## Usage
 
 ```js
-import * as mingo from "mingo";
+import { find } from "mingo";
 
 const result = find(
   [
@@ -75,12 +75,12 @@ Operators loaded into a `Context` are immutable. Registering the same operator n
 import { Context } from "mingo/core";
 import { Aggregator } from "mingo/aggregator";
 import { $match, $count } from "mingo/operators/pipeline";
-import { $gt } from "mingo/operators/expression/comparison";
+import { $gt } from "mingo/operators/query/comparison";
 
 // creates a context with only operators needed for execution.
 const context = Context.init({
   pipeline: { $count, $match },
-  expression: { $gt }
+  query: { $gt }
 });
 
 const agg = new Aggregator(
@@ -179,15 +179,15 @@ mingo.find(docs, { $jsonSchema: schema }, {}, { jsonSchemaValidator }).all();
 ```js
 import { Aggregator } from "mingo/aggregator";
 import { Context } from "mingo/core";
-import { $group } from "mingo/operators/pipeline/group";
-import { $match } from "mingo/operators/pipeline/match";
-import { $sort } from "mingo/operators/pipeline/sort";
-import { $min } from "mingo/operators/accumulator/min";
+import { $group, $match, $sort } from "mingo/operators/pipeline";
+import { $min } from "mingo/operators/accumulator";
+import { $eq } from "mingo/operators/query/comparison";
 
 // ensure the required operators are preloaded prior to using them.
 const context = Context.init({
   pipeline: { $group, $match, $sort },
-  accumulator: { $min }
+  accumulator: { $min },
+  query: { $eq } // used by { type: "homework" }
 });
 
 let agg = new Aggregator(
