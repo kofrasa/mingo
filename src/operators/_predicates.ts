@@ -304,6 +304,9 @@ export function $type(
 }
 
 function queryCmp(a: Any, b: Any, expectedValues: number[]): boolean {
+  // MongoDB treats a missing field as null, so `$gte: null` and `$lte: null` match it.
+  // https://www.mongodb.com/docs/manual/reference/bson-type-comparison-order/
+  if (b === null && a === undefined && expectedValues.includes(0)) return true;
   return ensureArray(a).some(
     v => typeOf(v) === typeOf(b) && expectedValues.includes(compare(v, b))
   );
