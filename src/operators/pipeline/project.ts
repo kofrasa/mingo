@@ -266,7 +266,7 @@ function getPositionalFilter(
     }
 
     // matching index has passed all conditions
-    const i = intersection(matches).sort()[0];
+    const i = intersection(matches).sort((a, b) => a - b)[0];
     let first = (resolve(o, field) as Any[])[i];
     if (parent != leaf && !isObject(first)) {
       first = { [leaf]: first };
