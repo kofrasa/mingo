@@ -1,4 +1,6 @@
 export function stddev(data: number[], sampled = true) {
+  if (data.length < (sampled ? 2 : 1)) return null;
+
   let sum = 0;
   for (let i = 0; i < data.length; i++) sum += data[i];
 
