@@ -46,6 +46,21 @@ const fixtures: [number[], string[], string, string, string?, string?][] = [
       unitSmall,
       "2010-01-01T10:45:20.450Z",
       "2010-01-01T12:30:50.600Z"
+    ],
+    // the local day has 23 hours
+    [
+      [82800000, 82800, 1380, 23],
+      unitSmall,
+      "2024-03-10T05:00:00Z",
+      "2024-03-11T04:00:00Z",
+      "America/New_York"
+    ],
+    [
+      [1],
+      ["day"],
+      "2024-03-10T05:00:00Z",
+      "2024-03-11T04:00:00Z",
+      "America/New_York"
     ]
   ]);
 

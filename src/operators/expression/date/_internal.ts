@@ -183,23 +183,46 @@ export const DATE_FORMAT_SYM_RE = /(%[bBYGmdjHMSLwuUVzZ%])/g;
 /** Regex for splitting date string by format specifiers. Defined statically for tree-shaking.  */
 export const DATE_FORMAT_SEP_RE = /%[bBYGmdjHMSLwuUVzZ%]/;
 
-const TIMEZONE_RE = /^[a-zA-Z_]+\/[a-zA-Z_]+$/;
+const TIMEZONE_RE = /^(UTC|GMT|[a-zA-Z_]+(\/[a-zA-Z0-9_+-]+)+)$/;
+
+/** Formatters by timezone name. Creating one takes much longer than using it. */
+const TIMEZONE_FORMATTERS = new Map<string, Intl.DateTimeFormat>();
+
+/** Returns the local time of a timezone as the milliseconds of the same time in UTC. */
+function localTime(date: Date, timeZone: string): number {
+  let formatter = TIMEZONE_FORMATTERS.get(timeZone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric"
+    });
+    TIMEZONE_FORMATTERS.set(timeZone, formatter);
+  }
+  // without "UTC" the text is read in the timezone of the host, and its DST changes shift it
+  return Date.parse(formatter.format(date) + " UTC");
+}
 
 /**
  * Parse and return the timezone string as a number
- * @param timeZone Timezone string matching '+/-hh[:][mm]' or Olson name.
+ * @param timeZone Timezone string matching '+/-hh[:][mm]', Olson name, "UTC" or "GMT".
  * @param date Reference date
  */
 export function parseTimezone(
   timeZone: string | undefined,
   date: Date
 ): number {
-  if (timeZone === undefined) return 0;
+  // an invalid date has no offset, and stays invalid with any
+  if (timeZone === undefined || Number.isNaN(date.getTime())) return 0;
 
   if (TIMEZONE_RE.test(timeZone)) {
-    const utcDate = new Date(date.toLocaleString("en-US", { timeZone: "UTC" }));
-    const tzDate = new Date(date.toLocaleString("en-US", { timeZone }));
-    return Math.round((tzDate.getTime() - utcDate.getTime()) / 6e4);
+    return Math.round(
+      (localTime(date, timeZone) - localTime(date, "UTC")) / 6e4
+    );
   }
 
   const match = DATE_SYM_TABLE["%z"].re.exec(timeZone)!;
@@ -231,6 +254,40 @@ export function formatTimezone(minuteOffset: number): string {
  */
 export function adjustDate(d: Date, minuteOffset: number): void {
   d.setUTCMinutes(d.getUTCMinutes() + minuteOffset);
+}
+
+/**
+ * Returns the UTC time of a date that holds the local time of a timezone. When a
+ * DST change repeats the local time, it is the second one of the two, unless
+ * `startOffset` gives the first, and when the change skips it, the time moves past
+ * the change.
+ * @param local Date object with the local time in its UTC fields
+ * @param timeZone Timezone string
+ * @param startOffset Minute offset to keep when it is valid for the local time
+ */
+export function localToUTC(
+  local: Date,
+  timeZone: string | undefined,
+  startOffset?: number
+): Date {
+  const offsetNear = (days: number) =>
+    parseTimezone(
+      timeZone,
+      new Date(local.getTime() + days * TIMEUNIT_IN_MILLIS.day)
+    );
+  const toUTC = (minuteOffset: number) => {
+    const d = new Date(local);
+    adjustDate(d, -minuteOffset);
+    return d;
+  };
+
+  const after = offsetNear(1);
+  for (const minuteOffset of [startOffset ?? after, after]) {
+    const d = toUTC(minuteOffset);
+    if (parseTimezone(timeZone, d) === minuteOffset) return d;
+  }
+  // the change skips this local time
+  return toUTC(offsetNear(-1));
 }
 
 /**
@@ -336,13 +393,26 @@ const addMonth = (d: Date, amount: number): void => {
   d.setUTCDate(Math.min(day, last.getUTCDate()));
 };
 
+/** Units that have the same length on every day, also on the day of a DST change. */
+const FIXED_UNITS: ReadonlySet<TimeUnit> = new Set<TimeUnit>([
+  "hour",
+  "minute",
+  "second",
+  "millisecond"
+]);
+
 export const dateAdd = (
   date: Date,
   unit: TimeUnit,
   amount: number,
-  _timezone?: string
+  timezone?: string
 ): Date => {
   const d = new Date(date);
+  // days and longer units keep the local time of the timezone
+  const isLocal = !!timezone && !FIXED_UNITS.has(unit);
+  const startOffset = isLocal ? parseTimezone(timezone, d) : 0;
+  adjustDate(d, startOffset);
+
   switch (unit) {
     case "year":
       addMonth(d, 12 * amount);
@@ -357,5 +427,5 @@ export const dateAdd = (
       d.setTime(d.getTime() + TIMEUNIT_IN_MILLIS[unit] * amount);
   }
 
-  return d;
+  return isLocal ? localToUTC(d, timezone, startOffset) : d;
 };

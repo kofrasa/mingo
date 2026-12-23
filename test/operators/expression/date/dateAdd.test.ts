@@ -54,6 +54,61 @@ const fixtures: [string, string, string, number, string?][] = [
     "day",
     1,
     "America/Mexico_City"
+  ],
+  // days and longer units keep the local time across a DST change
+  [
+    "2024-03-10T16:00:00Z",
+    "2024-03-09T17:00:00Z",
+    "day",
+    1,
+    "America/New_York"
+  ],
+  ["2024-04-01T16:00:00Z", "2024-03-01T17:00:00Z", "month", 1, "Europe/London"],
+  [
+    "2024-03-10T17:00:00Z",
+    "2024-03-09T17:00:00Z",
+    "hour",
+    24,
+    "America/New_York"
+  ],
+  // still 30 April in New York
+  [
+    "2024-05-31T02:00:00Z",
+    "2024-05-01T02:00:00Z",
+    "month",
+    1,
+    "America/New_York"
+  ],
+  // 00:30 on 10 March does not exist in Havana
+  ["2024-03-10T05:30:00Z", "2024-03-09T05:30:00Z", "day", 1, "America/Havana"],
+  // 01:30 on 3 November is both 05:30Z and 06:30Z in New York; the offset of the start date decides
+  [
+    "2024-11-03T05:30:00Z",
+    "2024-11-03T05:30:00Z",
+    "day",
+    0,
+    "America/New_York"
+  ],
+  [
+    "2024-11-03T06:30:00Z",
+    "2024-11-03T06:30:00Z",
+    "day",
+    0,
+    "America/New_York"
+  ],
+  [
+    "2024-11-03T05:30:00Z",
+    "2024-11-02T05:30:00Z",
+    "day",
+    1,
+    "America/New_York"
+  ],
+  [
+    "2024-11-03T06:30:00Z",
+    "2024-12-03T06:30:00Z",
+    "month",
+    -1,
+    "America/New_York"
   ]
 ];
 
