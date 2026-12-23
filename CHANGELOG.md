@@ -8,6 +8,7 @@
 - `$mod` query operator truncates decimal values of the divisor, the remainder and the field toward zero (`{ $mod: [4.5, 0] }` is `{ $mod: [4, 0] }`, and `11.5` matches `{ $mod: [2, 1] }`), as in MongoDB. An argument that is not two finite numbers matches nothing, and values outside the 64-bit integer range do not match.
 - `$gte` and `$lte` query operators with `null` match missing fields, as in MongoDB.
 - Positional `$` projection returns the first matching element when the array has more than 10 items (`{ "nums.$": 1 }` for `nums: { $gte: 2 }` on `[0..11]` is `[2]`, not `[10]`), as in MongoDB.
+- `$substr` and `$substrBytes` return the rest of the string when the count is negative or goes past the end (`{ $substr: ["hello", 1, -1] }` is `"ello"`), and `""` when the index is past the end, as in MongoDB. These cases used to throw.
 
 ## 7.2.8 / 2026-12-01
 
