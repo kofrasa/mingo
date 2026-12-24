@@ -451,7 +451,13 @@ function computeOperator(
   // if the field of the object is a valid operator
   const fn = context.getOperator(OpType.EXPRESSION, operator);
   if (fn) {
-    if (isArray(expr) && expr.length === 1 && UNARY_OPERATORS.has(operator)) {
+    // $first and $last are accumulators if obj is a group of documents. For those, a list is an array value.
+    if (
+      isArray(expr) &&
+      expr.length === 1 &&
+      !isArray(obj) &&
+      UNARY_OPERATORS.has(operator)
+    ) {
       expr = expr[0] as Any;
     }
     return fn(obj, expr, options);

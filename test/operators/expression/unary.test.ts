@@ -100,6 +100,17 @@ describe(testPath(import.meta.url), () => {
     expect(project({ [operator]: ["$one"] })).toEqual(value);
   });
 
+  it.each(["$first", "$last"])(
+    "does not unwrap a list given to the %s accumulator",
+    operator => {
+      const group = { _id: null, v: { [operator]: ["$num"] } };
+
+      expect(aggregate([doc], [{ $group: group }])).toEqual([
+        { _id: null, v: [-2] }
+      ]);
+    }
+  );
+
   it("does not unwrap the value of the expression", () => {
     expect(project({ $size: [["$list"]] })).toEqual(1);
     expect(project({ $size: { $concatArrays: [["$list"]] } })).toEqual(1);
