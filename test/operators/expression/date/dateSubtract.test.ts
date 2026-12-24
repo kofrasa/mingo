@@ -37,9 +37,18 @@ const fixtures: [string, string, string, number, string?][] = [
   ["2024-02-29T10:30:50Z", "2024-03-31T10:30:50Z", "month", 1],
   ["2024-06-30T10:30:50Z", "2024-08-31T10:30:50Z", "month", 2],
   ["2024-02-29T10:30:50Z", "2024-05-31T10:30:50Z", "quarter", 1],
-  ["2023-02-28T10:30:50Z", "2024-02-29T10:30:50Z", "year", 1]
+  ["2023-02-28T10:30:50Z", "2024-02-29T10:30:50Z", "year", 1],
   // timezone
-  // All operations performed in UTC.
+  [
+    "2024-11-02T16:00:00Z",
+    "2024-11-03T17:00:00Z",
+    "day",
+    1,
+    "America/New_York"
+  ],
+  ["2024-03-01T17:00:00Z", "2024-04-01T16:00:00Z", "month", 1, "Europe/London"],
+  // 01:00 on 3 November is both 05:00Z and 06:00Z
+  ["2024-11-03T06:00:00Z", "2024-11-04T06:00:00Z", "day", 1, "America/New_York"]
 ];
 
 runTest(testPath(import.meta.url), {

@@ -47,6 +47,20 @@ runTest(testPath(import.meta.url), {
     fixture("2018-02-01T12:00:00Z", 2017, 14, 1, 12),
     fixture("2017-01-31T12:00:00Z", 2017, 2, 0, 12),
     fixtureWithTz("2017-01-01T04:46:12Z", "-0500", 2016, 12, 31, 23, 46, 12),
+    // the offset is the one of the date, not of today
+    fixtureWithTz("2024-01-15T17:00:00Z", "America/New_York", 2024, 1, 15, 12),
+    fixtureWithTz("2024-07-15T16:00:00Z", "America/New_York", 2024, 7, 15, 12),
+    // the second time when a DST change repeats it
+    fixtureWithTz(
+      "2024-11-03T06:30:00Z",
+      "America/New_York",
+      2024,
+      11,
+      3,
+      1,
+      30
+    ),
+    fixtureWithTz("2024-10-27T01:30:00Z", "Europe/Berlin", 2024, 10, 27, 2, 30),
     [
       { isoWeekYear: 2017, isoWeek: 6, isoDayOfWeek: 3, hour: 12 },
       new Date("2017-02-08T12:00:00Z")

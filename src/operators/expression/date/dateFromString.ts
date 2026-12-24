@@ -7,9 +7,9 @@ import {
   DATE_FORMAT_SEP_RE,
   DATE_FORMAT_SYM_RE,
   DATE_SYM_TABLE,
+  localToUTC,
   MINUTES_PER_HOUR,
-  MONTHS,
-  parseTimezone
+  MONTHS
 } from "./_internal";
 
 function tzLetterOffset(c: string): number {
@@ -129,10 +129,6 @@ export function $dateFromString(
     }') together with a timezone argument`
   );
 
-  const minuteOffset = m
-    ? tzLetterOffset(m[0]) * MINUTES_PER_HOUR
-    : parseTimezone(args.timezone, new Date());
-
   // create the date. month is 0-based in Date
   const d = new Date(
     Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day, 0, 0, 0)
@@ -145,7 +141,8 @@ export function $dateFromString(
     d.setUTCMilliseconds(dateParts.millisecond);
 
   // adjust to the correct represention for UTC
-  adjustDate(d, -minuteOffset);
+  if (!m) return localToUTC(d, args.timezone);
+  adjustDate(d, -tzLetterOffset(m[0]) * MINUTES_PER_HOUR);
 
   return d;
 }

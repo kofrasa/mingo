@@ -1,6 +1,6 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
-import { parseTimezone } from "./_internal";
+import { localToUTC } from "./_internal";
 
 interface DateArgs extends AnyObject {
   year: number;
@@ -21,7 +21,6 @@ interface DateArgs extends AnyObject {
  */
 export const $dateFromParts = (obj: AnyObject, expr: Any, options: Options) => {
   const args = evalExpr(obj, expr, options) as DateArgs;
-  const minuteOffset = parseTimezone(args.timezone, new Date());
 
   // The UTC setters carry out-of-range values into the next part like MongoDB.
   // Unlike Date.UTC, setUTCFullYear does not map years 0-99 to 1900-1999.
@@ -39,13 +38,12 @@ export const $dateFromParts = (obj: AnyObject, expr: Any, options: Options) => {
     date.setUTCFullYear(args.year, (args.month ?? 1) - 1, args.day ?? 1);
   }
 
-  // invert timezone to adjust the time to UTC
   date.setUTCHours(
     args.hour ?? 0,
-    (args.minute ?? 0) - minuteOffset,
+    args.minute ?? 0,
     args.second ?? 0,
     args.millisecond ?? 0
   );
 
-  return date;
+  return localToUTC(date, args.timezone);
 };

@@ -12,6 +12,7 @@ import {
   DayOfWeek,
   DAYS_PER_WEEK,
   isoWeekday,
+  localToUTC,
   parseTimezone,
   TIME_UNITS,
   TimeUnit,
@@ -105,7 +106,8 @@ export const $dateTrunc = (
     case "minute":
     case "hour": {
       const binSizeMillis = binSize * TIMEUNIT_IN_MILLIS[unit];
-      const shiftedDate = date.getTime() - REF_DATE_MILLIS;
+      const refPoint = localToUTC(new Date(REF_DATE_MILLIS), timezone);
+      const shiftedDate = date.getTime() - refPoint.getTime();
       return new Date(
         date.getTime() - distanceToBinLowerBound(shiftedDate, binSizeMillis)
       );
@@ -113,7 +115,9 @@ export const $dateTrunc = (
     default: {
       assert(binSize <= 1e11, "dateTrunc unsupported binSize value");
 
+      // find the bin with the local time of the timezone, and convert its lower bound back to UTC
       const d = new Date(date);
+      adjustDate(d, parseTimezone(timezone, d));
       const refPointDate = new Date(REF_DATE_MILLIS);
       let distanceFromRefPoint = 0;
 
@@ -135,15 +139,10 @@ export const $dateTrunc = (
         distanceFromRefPoint -
         distanceToBinLowerBound(distanceFromRefPoint, binSize);
 
-      const newDate = dateAdd(
-        refPointDate,
-        unit,
-        binLowerBoundFromRefPoint,
+      return localToUTC(
+        dateAdd(refPointDate, unit, binLowerBoundFromRefPoint),
         timezone
       );
-      const minuteOffset = parseTimezone(timezone, newDate);
-      adjustDate(newDate, -minuteOffset);
-      return newDate;
     }
   }
 };
