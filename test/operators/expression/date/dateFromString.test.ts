@@ -24,6 +24,20 @@ runTest(testPath(import.meta.url), {
       { dateString: "2017-02-08T12:10:40.787", timezone: "-0500" },
       new Date("2017-02-08T17:10:40.787Z")
     ],
+    // the offset is the one of the date, not of today
+    [
+      { dateString: "2024-01-15T12:00:00", timezone: "America/New_York" },
+      new Date("2024-01-15T17:00:00Z")
+    ],
+    [
+      { dateString: "2024-07-15T12:00:00", timezone: "America/New_York" },
+      new Date("2024-07-15T16:00:00Z")
+    ],
+    // the second time when a DST change repeats it
+    [
+      { dateString: "2024-11-03T01:30:00", timezone: "America/New_York" },
+      new Date("2024-11-03T06:30:00Z")
+    ],
     [{ dateString: "2017-02-08" }, new Date("2017-02-08T00:00:00Z")],
     [
       {

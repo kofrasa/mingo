@@ -99,6 +99,17 @@ describe("operators/query/comparison", () => {
     });
   });
 
+  it.each([
+    ["$gt", ["𝔸", "😀"]],
+    ["$gte", ["\uFFFD", "𝔸", "😀"]],
+    ["$lt", ["\uE000", "Ａ"]],
+    ["$lte", ["\uE000", "Ａ", "\uFFFD"]]
+  ] as const)("%s compares strings in UTF-8 byte order", (op, expected) => {
+    const names = ["\uE000", "Ａ", "\uFFFD", "𝔸", "😀"];
+    const query = new Query({ name: { [op]: "\uFFFD" } });
+    expect(names.filter(name => query.test({ name }))).toEqual(expected);
+  });
+
   it("can match null and missing types correctly", () => {
     //https://github.com/kofrasa/mingo/issues/54
     const data = [{ _id: 1, item: null }, { _id: 2 }];

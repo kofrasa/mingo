@@ -41,7 +41,7 @@ Use the <a href="http://kofrasa.github.io/mingo/demo.html" target="_blank" rel="
 ## Usage
 
 ```js
-import * as mingo from "mingo";
+import { find } from "mingo";
 
 const result = find(
   [
@@ -75,12 +75,12 @@ Operators loaded into a `Context` are immutable. Registering the same operator n
 import { Context } from "mingo/core";
 import { Aggregator } from "mingo/aggregator";
 import { $match, $count } from "mingo/operators/pipeline";
-import { $gt } from "mingo/operators/expression/comparison";
+import { $gt } from "mingo/operators/query/comparison";
 
 // creates a context with only operators needed for execution.
 const context = Context.init({
   pipeline: { $count, $match },
-  expression: { $gt }
+  query: { $gt }
 });
 
 const agg = new Aggregator(
@@ -179,15 +179,15 @@ mingo.find(docs, { $jsonSchema: schema }, {}, { jsonSchemaValidator }).all();
 ```js
 import { Aggregator } from "mingo/aggregator";
 import { Context } from "mingo/core";
-import { $group } from "mingo/operators/pipeline/group";
-import { $match } from "mingo/operators/pipeline/match";
-import { $sort } from "mingo/operators/pipeline/sort";
-import { $min } from "mingo/operators/accumulator/min";
+import { $group, $match, $sort } from "mingo/operators/pipeline";
+import { $min } from "mingo/operators/accumulator";
+import { $eq } from "mingo/operators/query/comparison";
 
 // ensure the required operators are preloaded prior to using them.
 const context = Context.init({
   pipeline: { $group, $match, $sort },
-  accumulator: { $min }
+  accumulator: { $min },
+  query: { $eq } // used by { type: "homework" }
 });
 
 let agg = new Aggregator(
@@ -278,7 +278,7 @@ Query and aggregation operations can be configured with options to enabled diffe
 
 | Name                | Default | Description|
 | ------------------- | ------- | ---------- |
-| collation           | _none_ | [Collation](http://kofrasa.github.io/mingo/interfaces/core.CollationSpec.html) specification for string sorting operations. See [Intl.Collator](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Collator) |
+| collation           | _none_ | [Collation](http://kofrasa.github.io/mingo/interfaces/core.CollationSpec.html) specification for string sorting operations. Without a collation, strings are compared in UTF-8 byte order, as in MongoDB. See [Intl.Collator](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Collator) |
 | collectionResolver  | _none_ | <p>Function to resolve strings to arrays for use with operators that reference other collections such as; `$lookup`, `$out` and `$merge`.</p>Expects: `(string) => AnyObject[]`. |
 | context             | _none_ | <p>An object that defines which operators should be used.</p>This option allow users to load only desired operators or register custom operators which need not be available globally. |
 | hashFunction        | _default_ | <p>Custom hash function to replace the default based on "Effective Java" hashCode.</p>Expects: `(Any) => number`. |
