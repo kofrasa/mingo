@@ -1,8 +1,8 @@
 import { Any, Options } from "../../../types";
-import { $in as __in, processQuery } from "../../_predicates";
+import { compileInPredicate, processQuery } from "../../_predicates";
 
 /**
  * Matches any of the values that exist in an array specified in the query.
  */
 export const $in = (selector: string, value: Any, options: Options) =>
-  processQuery(selector, value, options, __in);
+  processQuery(selector, value, options, compileInPredicate(value as Any[]));
