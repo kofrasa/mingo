@@ -83,7 +83,15 @@ support.runTest("operators/expression/string", {
     [["Ａ", "😀"], -1],
     [["13Q1", "13q4"], -1],
     [["13Q4", "13q4"], 0],
-    [["14Q2", "13q4"], 1]
+    [["14Q2", "13q4"], 1],
+    [["az", "AZ"], 0],
+    [["AB", "abc"], -1],
+    // MongoDB upper-cases, so "_" and "`" sort after the letters.
+    [["user_1", "userA"], 1],
+    [["`", "a"], 1],
+    [["{", "["], 1],
+    // Only ASCII letters are case-insensitive in MongoDB.
+    [["é", "É"], 1]
   ],
 
   $substrCP: [
