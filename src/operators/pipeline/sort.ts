@@ -16,6 +16,9 @@ import {
   isString,
   resolve
 } from "../../util";
+import { compareStrings } from "../../util/_internal";
+
+const HAS_HIGH_SURROGATE = /[\uD800-\uDBFF]/;
 
 /**
  * Sorts all input documents and returns them to the pipeline in sorted order.
@@ -47,31 +50,19 @@ export function $sort(
       const groups = groupBy(coll, (obj: AnyObject) => resolve(obj, key));
       const sortedKeys = Array.from(groups.keys());
 
-      // mark if sorted in the optimization branch
-      let nativeSorted = false;
-      // minor optimization to use native sorting for strings or numbers.
-      if (cmp === compare) {
-        let t_str = true;
-        let t_num = true;
-        for (const v of sortedKeys) {
-          t_str &&= isString(v);
-          t_num &&= isNumber(v);
-          if (!t_str && !t_num) break;
-        }
-        nativeSorted = t_str || t_num;
-
-        // ~6x faster than Array.sort(cmp).
-        if (t_str) sortedKeys.sort();
+      if (cmp === compare && sortedKeys.every(isString)) {
+        // Native UTF-16 order agrees with UTF-8 for BMP-only keys.
+        const hasSurrogate = sortedKeys.some(s => HAS_HIGH_SURROGATE.test(s));
+        sortedKeys.sort(hasSurrogate ? compareStrings : undefined);
+      } else if (cmp === compare && sortedKeys.every(isNumber)) {
         // ~4x faster than Array.sort(cmp) even with the extra copy.
-        else if (t_num) {
-          const numbers = new Float64Array(sortedKeys as number[]).sort();
-          for (let i = 0; i < numbers.length; i++) {
-            sortedKeys[i] = numbers[i];
-          }
+        const numbers = new Float64Array(sortedKeys).sort();
+        for (let i = 0; i < numbers.length; i++) {
+          sortedKeys[i] = numbers[i];
         }
+      } else {
+        sortedKeys.sort(cmp);
       }
-
-      if (!nativeSorted) sortedKeys.sort(cmp);
       if (sortKeys[key] === -1) sortedKeys.reverse();
 
       // modify collection in place.

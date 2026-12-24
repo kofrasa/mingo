@@ -1,7 +1,7 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
 import { isArray, isNil, isString } from "../../../util";
-import { assert, simpleCmp } from "../../../util/_internal";
+import { assert, compareStrings } from "../../../util/_internal";
 import { errExpectArray } from "../_internal";
 
 /**
@@ -25,5 +25,5 @@ export const $strcasecmp = (
   if (!t_str)
     return errExpectArray(foe, `$strcasecmp arguments`, { type: "string" });
 
-  return simpleCmp(args[0].toLowerCase(), args[1].toLowerCase());
+  return compareStrings(args[0].toLowerCase(), args[1].toLowerCase());
 };
