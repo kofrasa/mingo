@@ -6,7 +6,8 @@ runTest(testPath(import.meta.url), {
     ["invalid", Error("expression must resolve to number")],
     ["invalid", null, { failOnError: false }],
     [["a", "b", "c"], 3],
-    [[10], 1],
+    [[10], Error("expression must resolve to number")],
+    [[[10]], 1],
     [[], 0]
   ]
 });

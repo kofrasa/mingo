@@ -9,6 +9,8 @@
 - `$gte` and `$lte` query operators with `null` match missing fields, as in MongoDB.
 - Positional `$` projection returns the first matching element when the array has more than 10 items (`{ "nums.$": 1 }` for `nums: { $gte: 2 }` on `[0..11]` is `[2]`, not `[10]`), as in MongoDB.
 - `$dateTrunc`, `$dateAdd`, `$dateSubtract`, `$dateDiff`, `$dateFromParts` and `$dateFromString` use the local time of the `timezone` and its offset on that date, as in MongoDB (`$dateTrunc` of `2024-05-15T02:00Z` to the day in `America/New_York` is `2024-05-14T04:00Z`, not `2024-05-15T04:00Z`). `UTC`, `GMT` and names like `America/Argentina/Buenos_Aires` are valid timezones.
+- Expression operators that take one argument accept it as a list with one expression (`{ $size: ["$items"] }` for `items: [1, 2, 3]` is `3`, not `1`, and `{ $year: ["$date"] }` no longer throws), as in MongoDB.
+- `$first` and `$last` expressions return an element that is an array as it is (`{ $first: "$rows" }` for `rows: [[1, 2], [3]]` is `[1, 2]`, not `1`), and `$last` returns no value for an empty array instead of throwing, as in MongoDB.
 
 ## 7.2.8 / 2026-12-01
 

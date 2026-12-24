@@ -373,6 +373,74 @@ function computeExpression(obj: Any, expr: Any, options: ComputeOptions): Any {
   return expr;
 }
 
+/**
+ * Operators that take exactly one argument. The argument can also be given as a list with one expression,
+ * so `{ $size: ["$items"] }` is the same as `{ $size: "$items" }`.
+ */
+const UNARY_OPERATORS = new Set([
+  // arithmetic
+  "$abs",
+  "$ceil",
+  "$exp",
+  "$floor",
+  "$ln",
+  "$log10",
+  "$sqrt",
+  // array
+  "$arrayToObject",
+  "$first",
+  "$last",
+  "$reverseArray",
+  "$size",
+  // bitwise
+  "$bitNot",
+  // date
+  "$dayOfMonth",
+  "$dayOfWeek",
+  "$dayOfYear",
+  "$hour",
+  "$isoDayOfWeek",
+  "$isoWeek",
+  "$isoWeekYear",
+  "$millisecond",
+  "$minute",
+  "$month",
+  "$second",
+  "$week",
+  "$year",
+  // object
+  "$objectToArray",
+  // string
+  "$strLenBytes",
+  "$strLenCP",
+  // trigonometry
+  "$acos",
+  "$acosh",
+  "$asin",
+  "$asinh",
+  "$atan",
+  "$atanh",
+  "$cos",
+  "$cosh",
+  "$degreesToRadians",
+  "$radiansToDegrees",
+  "$sin",
+  "$sinh",
+  "$tan",
+  "$tanh",
+  // type
+  "$isNumber",
+  "$toBool",
+  "$toDate",
+  "$toDecimal",
+  "$toDouble",
+  "$toHashedIndexKey",
+  "$toInt",
+  "$toLong",
+  "$toString",
+  "$type"
+]);
+
 function computeOperator(
   obj: Any,
   expr: Any,
@@ -382,7 +450,12 @@ function computeOperator(
   const context = options.context;
   // if the field of the object is a valid operator
   const fn = context.getOperator(OpType.EXPRESSION, operator);
-  if (fn) return fn(obj, expr, options);
+  if (fn) {
+    if (isArray(expr) && expr.length === 1 && UNARY_OPERATORS.has(operator)) {
+      expr = expr[0] as Any;
+    }
+    return fn(obj, expr, options);
+  }
 
   // handle accumulators
   const accFn = context.getOperator(OpType.ACCUMULATOR, operator)!;

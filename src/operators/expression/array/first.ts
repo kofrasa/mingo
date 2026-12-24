@@ -1,6 +1,6 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
-import { flatten, isArray, isNil } from "../../../util";
+import { isArray, isNil } from "../../../util";
 import { $first as __first } from "../../accumulator/first";
 import { errExpectArray } from "../_internal";
 
@@ -14,5 +14,5 @@ export const $first = (obj: AnyObject, expr: Any, options: Options): Any => {
   if (!isArray(arr)) {
     return errExpectArray(options.failOnError, "$first");
   }
-  return flatten(arr)[0];
+  return arr[0];
 };

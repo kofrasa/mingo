@@ -169,7 +169,8 @@ support.runTest("operators/expression/string", {
   $toString: [
     [null, null],
     [10, "10"],
-    [["not allowed"], Error("cannot convert from object")]
+    [["allowed"], "allowed"],
+    [[["not allowed"]], Error("cannot convert from object")]
   ],
 
   $replaceOne: [
