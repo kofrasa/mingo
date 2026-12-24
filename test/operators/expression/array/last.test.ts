@@ -5,7 +5,7 @@ support.runTest(support.testPath(import.meta.url), {
     [[1, 2, 3], 3],
     [[[]], undefined],
     [[null], null],
-    [[], Error()],
+    [[], undefined],
     [null, null],
     [undefined, null],
     [5, Error()]
