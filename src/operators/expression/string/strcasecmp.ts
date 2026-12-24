@@ -1,8 +1,14 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
 import { isArray, isNil, isString } from "../../../util";
-import { assert, compareStrings } from "../../../util/_internal";
+import { assert, simpleCmp } from "../../../util/_internal";
 import { errExpectArray } from "../_internal";
+
+// Code point at index "i", with ASCII letters upper-cased as in MongoDB.
+const upperAt = (s: string, i: number): number => {
+  const c = s.codePointAt(i)!;
+  return c >= 97 && c <= 122 ? c - 32 : c;
+};
 
 /**
  * Performs case-insensitive comparison of two strings.
@@ -25,5 +31,11 @@ export const $strcasecmp = (
   if (!t_str)
     return errExpectArray(foe, `$strcasecmp arguments`, { type: "string" });
 
-  return compareStrings(args[0].toLowerCase(), args[1].toLowerCase());
+  const [a, b] = args;
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const order = simpleCmp(upperAt(a, i), upperAt(b, i));
+    if (order !== 0) return order;
+  }
+  return simpleCmp(a.length, b.length);
 };
