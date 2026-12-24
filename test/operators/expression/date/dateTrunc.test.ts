@@ -67,6 +67,42 @@ const fixturesWithTimezone = [
   new Date(result)
 ]);
 
+// [<result>, date, unit, timezone, ?binSize]
+const fixturesWithLocalBins = (
+  [
+    // still the day, month or year before in the timezone
+    ["2024-05-14T04:00:00Z", "2024-05-15T02:00:00Z", "day", "America/New_York"],
+    [
+      "2024-04-01T04:00:00Z",
+      "2024-05-01T02:00:00Z",
+      "month",
+      "America/New_York"
+    ],
+    ["2023-01-01T08:00:00Z", "2024-01-01T00:00:00Z", "year", "-08:00"],
+    // already the day after in the timezone
+    ["2024-05-15T15:00:00Z", "2024-05-15T20:00:00Z", "day", "Asia/Tokyo"],
+    // the offset changes on that day
+    ["2024-04-06T13:00:00Z", "2024-04-07T05:00:00Z", "day", "Australia/Sydney"],
+    ["2024-03-10T05:00:00Z", "2024-03-10T15:00:00Z", "day", "America/Havana"],
+    // midnight comes twice on that day
+    ["2020-11-01T05:00:00Z", "2020-11-01T07:30:00Z", "day", "America/Havana"],
+    // hours start at the local hour
+    ["2024-05-15T14:15:00Z", "2024-05-15T14:45:00Z", "hour", "+05:45"],
+    ["2024-05-15T14:00:00Z", "2024-05-15T14:45:00Z", "hour", "-02:00", 6],
+    ["2024-05-15T00:00:00Z", "2024-05-15T14:45:00Z", "day", "UTC"],
+    ["2024-05-15T00:00:00Z", "2024-05-15T14:45:00Z", "day", "GMT"],
+    [
+      "2024-05-14T03:00:00Z",
+      "2024-05-15T02:00:00Z",
+      "day",
+      "America/Argentina/Buenos_Aires"
+    ]
+  ] as [string, string, string, string, number?][]
+).map(([result, date, unit, timezone, binSize]) => [
+  { date: new Date(date), unit, timezone, binSize },
+  new Date(result)
+]);
+
 runTest(testPath(import.meta.url), {
   $dateTrunc: fixtures
     .map(([result, unit, binSize, timezone, startOfWeek]) => [
@@ -80,6 +116,7 @@ runTest(testPath(import.meta.url), {
       new Date(result)
     ])
     .concat(fixturesWithTimezone)
+    .concat(fixturesWithLocalBins)
 });
 
 describe("$dateTrunc", () => {

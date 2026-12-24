@@ -80,6 +80,7 @@ support.runTest("operators/expression/string", {
   $strcasecmp: [
     [[null, undefined], 0],
     [[12, "23"], Error("array of string")],
+    [["Ａ", "😀"], -1],
     [["13Q1", "13q4"], -1],
     [["13Q4", "13q4"], 0],
     [["14Q2", "13q4"], 1]
@@ -126,11 +127,30 @@ support.runTest("operators/expression/string", {
     [["桁", 0, 3], "桁"],
     [["😀", 0, 4], "😀"],
     [["A😀B", 6, 0], ""],
-    [["A😀B", 5, 2], Error("count extends beyond UTF-8 length")],
-    [["A😀B", 1, 10], Error("count extends beyond UTF-8 length")],
-    [["A😀B", 7, 1], Error("byte index out of range")],
-    [["", 1, 1], Error("byte index out of range")],
-    [["😀🌈", 0, 4], "😀"]
+    [["😀🌈", 0, 4], "😀"],
+    // a count past the end of the string returns the rest of the string
+    [["hello", 0, 10], "hello"],
+    [["A😀B", 5, 2], "B"],
+    [["A😀B", 1, 10], "😀B"],
+    // a negative count returns the rest of the string
+    [["hello", 1, -1], "ello"],
+    [["cafétéria", 5, -4], "téria"],
+    [["A😀B", 6, -1], ""],
+    // an index past the end of the string returns an empty string
+    [["A😀B", 7, 1], ""],
+    [["A😀B", 7, -1], ""],
+    [["", 1, 1], ""],
+    // an index or an end inside a character is still an error
+    [["cafétéria", 4, -1], Error("continuation byte")],
+    [["cafétéria", 4, 100], Error("continuation byte")],
+    [["cafétéria", 0, 4], Error("continuation byte")],
+    [["hello", -1, 2], Error("<index>")]
+  ],
+
+  $substr: [
+    [["Centennial", 0, 3], "Cen"],
+    [["Centennial", 3, -1], "tennial"],
+    [["Centennial", 3, 100], "tennial"]
   ],
 
   $toLower: [

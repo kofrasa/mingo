@@ -13,7 +13,7 @@ import {
   compare,
   ensureArray,
   flatten,
-  intersection,
+  HashMap,
   isArray,
   isBoolean,
   isDate,
@@ -111,28 +111,35 @@ export function $ne(a: Any, b: Any, options?: Options): boolean {
 }
 
 /**
- * Matches any of the values that exist in an array specified in the query.
+ * Compiles a reusable matcher for `$in`.
+ *
+ * The right-hand side is fixed when the query is compiled, so its exact values
+ * are indexed once instead of rebuilding an intersection for every document.
  */
-export function $in(a: Any[], b: Any[], _options?: Options): boolean {
-  // queries for null should be able to find undefined fields
-  if (isNil(a)) return b.some(v => v === null);
-  const values = ensureArray(a);
-  if (intersection([values, b]).length > 0) return true;
-  // MongoDB parity: a regular expression in the query array matches
-  // string values as a pattern, in addition to equal regex values.
-  // https://docs.mongodb.com/manual/reference/operator/query/in/
-  const patterns = b.filter(isRegExp) as RegExp[];
-  return (
-    patterns.length > 0 &&
-    values.some(v => isString(v) && patterns.some(re => re.test(v)))
-  );
-}
+export function compileInPredicate(value: Any[]): (a: Any) => boolean {
+  const lookup = HashMap.init<Any, boolean>();
+  const patterns: RegExp[] = [];
+  let hasNull = false;
 
-/**
- * Matches values that do not exist in an array specified to the query.
- */
-export function $nin(a: Any[], b: Any[], options?: Options): boolean {
-  return !$in(a, b, options);
+  for (const v of value) {
+    lookup.set(v, true);
+    hasNull ||= v === null;
+    // MongoDB parity: a regular expression in the query array matches
+    // string values as a pattern, in addition to equal regex values.
+    // https://docs.mongodb.com/manual/reference/operator/query/in/
+    if (isRegExp(v)) patterns.push(v);
+  }
+
+  return (a: Any): boolean => {
+    // queries for null should be able to find undefined fields
+    if (isNil(a)) return hasNull;
+    const values = ensureArray(a);
+    if (values.some(v => lookup.has(v))) return true;
+    return (
+      patterns.length > 0 &&
+      values.some(v => isString(v) && patterns.some(re => re.test(v)))
+    );
+  };
 }
 
 /**

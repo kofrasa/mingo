@@ -11,6 +11,8 @@
 - `$sum`, `$avg`, `$min`, `$max`, `$stdDevPop` and `$stdDevSamp` accept a single value in expressions (`{ $sum: "$price" }` for `price: 3` is `3`, it used to throw), and read a list with one expression as that expression, as in MongoDB.
 - `$max` ignores missing fields in a list of expressions (`{ $max: ["$price", "$missing"] }` for `price: 3` is `3`, not `null`), as in MongoDB.
 - `$stdDevPop` returns `null` when there are no numbers, and `$stdDevSamp` when there are fewer than two, as in MongoDB.
+- `$substr` and `$substrBytes` return the rest of the string when the count is negative or goes past the end (`{ $substr: ["hello", 1, -1] }` is `"ello"`), and `""` when the index is past the end, as in MongoDB. These cases used to throw.
+- `$dateTrunc`, `$dateAdd`, `$dateSubtract`, `$dateDiff`, `$dateFromParts` and `$dateFromString` use the local time of the `timezone` and its offset on that date, as in MongoDB (`$dateTrunc` of `2024-05-15T02:00Z` to the day in `America/New_York` is `2024-05-14T04:00Z`, not `2024-05-15T04:00Z`). `UTC`, `GMT` and names like `America/Argentina/Buenos_Aires` are valid timezones.
 
 ## 7.2.8 / 2026-12-01
 
