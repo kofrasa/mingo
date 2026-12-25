@@ -98,7 +98,16 @@ runTest(testPath(import.meta.url), {
     [{ format: "%j", date }, "001"],
     [{ format: "%j", date: new Date("2023-02-08T12:00:00Z") }, "039"],
 
-    // day of week (0-6) - wednesday (3)
-    [{ format: "%w", date }, "3"]
+    // day of week (1-7) - wednesday (4)
+    [{ format: "%w", date }, "4"],
+    [{ format: "%w", date: new Date("2023-02-05T12:00:00Z") }, "1"],
+    [{ format: "%w", date: new Date("2023-02-11T12:00:00Z") }, "7"],
+
+    // percent literal
+    [{ format: "%d%%", date: new Date("2023-02-08T12:00:00Z") }, "08%"],
+    [{ format: "%%d %d", date: new Date("2023-02-08T12:00:00Z") }, "%d 08"],
+
+    // no specifiers
+    [{ format: "text", date }, "text"]
   ]
 });
