@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { $addToSet } from "../../../src/operators/update";
+import { AnyObject } from "../../../src/types";
 
 describe("operators/update/addToSet", () => {
   it("Add value to undefined array", () => {
@@ -46,5 +47,35 @@ describe("operators/update/addToSet", () => {
       item: "cable",
       tags: ["electronics", "supplies", "camera", "accessories"]
     });
+  });
+
+  it("Keeps duplicates that are already in the array", () => {
+    const state = { _id: 1, nums: [1, 1, 2], docs: [{ x: 1 }, { x: 1 }] };
+    expect($addToSet({ nums: 3 })(state)).toEqual(["nums"]);
+    expect($addToSet({ docs: { x: 2 } })(state)).toEqual(["docs"]);
+    expect(state).toEqual({
+      _id: 1,
+      nums: [1, 1, 2, 3],
+      docs: [{ x: 1 }, { x: 1 }, { x: 2 }]
+    });
+
+    // nothing to add
+    expect($addToSet({ nums: 1 })(state)).toEqual([]);
+    expect($addToSet({ nums: { $each: [] } })(state)).toEqual([]);
+    expect($addToSet({ docs: { x: 1 } })(state)).toEqual([]);
+    expect(state.nums).toEqual([1, 1, 2, 3]);
+    expect(state.docs).toEqual([{ x: 1 }, { x: 1 }, { x: 2 }]);
+  });
+
+  it("Adds repeated values in $each once", () => {
+    const state: AnyObject = { _id: 1, nums: [1, 1] };
+    $addToSet({ nums: { $each: [2, 1, 2, 3] } })(state);
+    expect(state.nums).toEqual([1, 1, 2, 3]);
+
+    // missing field
+    $addToSet({ other: { $each: [{ x: 1 }, 2, { x: 1 }, 2] } })(state);
+    expect(state.other).toEqual([{ x: 1 }, 2]);
+    expect($addToSet({ empty: { $each: [] } })(state)).toEqual(["empty"]);
+    expect(state.empty).toEqual([]);
   });
 });

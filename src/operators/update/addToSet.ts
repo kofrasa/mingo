@@ -1,5 +1,5 @@
 import { Any, AnyObject } from "../../types";
-import { assert, has, isArray, isObject, unique } from "../../util";
+import { assert, has, HashMap, isArray, isObject } from "../../util";
 import {
   applyUpdate,
   clone,
@@ -33,15 +33,19 @@ export function $addToSet(
         queries,
         (o: AnyObject, k: string) => {
           const prev = o[k] as Any[];
-          if (isArray(prev)) {
-            const set = unique(prev.concat(args.$each));
-            if (set.length === prev.length) return false;
-            o[k] = clone(set, options);
-          } else if (prev === undefined) {
-            o[k] = clone(args.$each, options);
-          } else {
-            return false;
-          }
+          if (prev !== undefined && !isArray(prev)) return false;
+
+          // only the new values are deduplicated. existing items are never removed.
+          const seen = HashMap.init<Any, boolean>();
+          for (const v of prev ?? []) seen.set(v, true);
+          const added = args.$each.filter(v => {
+            if (seen.has(v)) return false;
+            seen.set(v, true);
+            return true;
+          });
+
+          if (prev && !added.length) return false;
+          o[k] = clone((prev ?? []).concat(added), options);
           return true;
         },
         { buildGraph: true }
