@@ -494,4 +494,25 @@ describe(testPath(import.meta.url), () => {
       []
     ]);
   });
+
+  it("returns a document once when a value is repeated in its foreignField", () => {
+    const orders = [
+      { _id: "o1", items: ["sku1", "sku1"] },
+      { _id: "o2", items: ["sku2"] }
+    ];
+    const lookup = {
+      from: orders,
+      localField: "sku",
+      foreignField: "items",
+      as: "orders"
+    };
+    const run = (stage: object) =>
+      aggregate([{ sku: "sku1" }], [{ $lookup: stage }], DEFAULT_OPTS)[0]
+        .orders;
+
+    expect(run(lookup)).toStrictEqual([orders[0]]);
+    expect(run({ ...lookup, pipeline: [{ $count: "n" }] })).toStrictEqual([
+      { n: 1 }
+    ]);
+  });
 });

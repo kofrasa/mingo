@@ -77,7 +77,8 @@ export function $lookup(
         // minor optimization to minimize key hashing in value-map
         const xs = map.get(v);
         const arr = xs ?? [];
-        arr.push(doc);
+        // a value repeated in the same document is one match
+        if (arr[arr.length - 1] !== doc) arr.push(doc);
         if (arr !== xs) map.set(v, arr);
       }
     }
