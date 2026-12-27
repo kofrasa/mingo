@@ -42,10 +42,6 @@ export function $lookup(
   const letExpr = expr.let;
   const { foreignField, localField } = expr;
 
-  // we default to a valid equality match.
-  // returns [match_found:boolean, matched_items:array]
-  let lookupEq = (_: AnyObject): [boolean, Any[]] => [true, []];
-
   let joinColl = isString(expr.from)
     ? resolveCollection("$lookup", expr.from, options)
     : expr.from;
@@ -67,6 +63,10 @@ export function $lookup(
     "$lookup: join collection must resolve to an array."
   );
 
+  // without key fields, every document of the joined collection is a match.
+  // returns [match_found:boolean, matched_items:array]
+  let lookupEq = (_: AnyObject): [boolean, Any[]] => [true, joinColl];
+
   // handle direct key fields
   if (foreignField && localField) {
     // compute hashtable for joined collection
@@ -82,16 +82,10 @@ export function $lookup(
       }
     }
 
-    // create lookup function to get matching items. optimized for when more predicates are specified by 'pipeline'.
+    // create lookup function to get matching items.
     lookupEq = (o: AnyObject) => {
       const local = resolve(o, localField) ?? null;
       if (isArray(local)) {
-        // only return the predicate result with no values since there is more to check.
-        if (pipeline?.length) {
-          // check that matches exist for this object.
-          return [local.some(v => map.has(v)), []];
-        }
-        // return entire result set.
         // values without a match add nothing
         const result = Array.from(
           new Set(flatten(local.map(v => map.get(v) ?? [])))
@@ -116,6 +110,6 @@ export function $lookup(
     const variables = evalExpr(obj, letExpr, options) as AnyObject;
     opts.update({ root: null, variables });
     const [ok, res] = lookupEq(obj);
-    return { ...obj, [expr.as]: ok ? agg.run(joinColl, opts) : res };
+    return { ...obj, [expr.as]: ok ? agg.run(res, opts) : res };
   });
 }
