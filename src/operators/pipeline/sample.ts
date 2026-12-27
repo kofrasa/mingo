@@ -12,12 +12,15 @@ export function $sample(
   _options: Options
 ): Iterator {
   return coll.transform((xs: Any[]) => {
-    const len = xs.length;
-    let i = -1;
+    const size = Math.min(expr.size, xs.length);
+    let i = 0;
     return Lazy(() => {
-      if (++i === expr.size) return { done: true };
-      const n = Math.floor(Math.random() * len);
-      return { value: xs[n], done: false };
+      if (i >= size) return { done: true };
+      // pick from the items not selected yet, which are at index 'i' and above.
+      const n = i + Math.floor(Math.random() * (xs.length - i));
+      const value = xs[n];
+      xs[n] = xs[i++];
+      return { value, done: false };
     });
   });
 }
