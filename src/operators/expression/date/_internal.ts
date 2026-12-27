@@ -165,7 +165,7 @@ export const DATE_SYM_TABLE: Readonly<Record<string, DatePartFormatter>> = {
   "%M": { name: "minute", padding: 2, re: /([0-5][0-9])/ },
   "%S": { name: "second", padding: 2, re: /([0-5][0-9]|60)/ },
   "%L": { name: "millisecond", padding: 3, re: /([0-9]{3})/ },
-  "%w": { name: "day_of_week", padding: 1, re: /([0-6])/ },
+  "%w": { name: "day_of_week", padding: 1, re: /([1-7])/ },
   "%u": { name: "day_of_week_iso", padding: 1, re: /([1-7])/ },
   "%U": { name: "week_of_year", padding: 2, re: /([1-4][0-9]?|5[0-3]?)/ },
   "%V": { name: "week_of_year_iso", padding: 2, re: /([1-4][0-9]?|5[0-3]?)/ },
