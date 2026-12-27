@@ -1183,6 +1183,50 @@ support.runTestPipeline("$regexFindAll operator", [
   },
 
   {
+    message: "$regexFindAll moves past an empty match before an emoji",
+    input: [{ _id: 1, text: "😀a" }],
+    pipeline: [
+      {
+        $project: {
+          returnObject: { $regexFindAll: { input: "$text", regex: "b*" } }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        returnObject: [
+          { match: "", idx: 0, captures: [] },
+          { match: "", idx: 1, captures: [] }
+        ]
+      }
+    ]
+  },
+
+  {
+    message: "$regexFindAll accepts a regex that is already global",
+    input: [{ _id: 1, text: "a1b2" }],
+    pipeline: [
+      {
+        $project: {
+          returnObject: {
+            $regexFindAll: { input: "$text", regex: /[a-c][1-3]/g }
+          }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        returnObject: [
+          { match: "a1", idx: 0, captures: [] },
+          { match: "b2", idx: 2, captures: [] }
+        ]
+      }
+    ]
+  },
+
+  {
     message: "$regexFindAll to Parse Email from String",
     input: [
       {
