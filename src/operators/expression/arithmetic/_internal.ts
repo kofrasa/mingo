@@ -2,6 +2,30 @@ import { isInteger, isNil, isNumber } from "../../../util";
 import { errExpectInteger, errExpectNumber } from "../_internal";
 
 /**
+ * Rounds a non-negative number to the nearest multiple of 10^-precision. A tie goes to the even neighbour.
+ */
+function roundHalfEven(num: number, precision: number): number {
+  if (precision < 0) {
+    const unit = Math.pow(10, -precision);
+    const excess = num % unit;
+    const half = unit / 2;
+    const isOdd = num % (2 * unit) >= unit;
+    const roundUp = excess > half || (excess === half && isOdd);
+    return num - excess + (roundUp ? unit : 0);
+  }
+  // no fraction to round
+  if (isInteger(num)) return num;
+  // toFixed() works on the exact value of the number, and rounds a tie up.
+  const digits = num.toFixed(precision);
+  // multiplying by a power of 2 is exact, so this is true only for a real tie.
+  const isTie = (num * Math.pow(2, precision + 1)) % 2 === 1;
+  const last = Number(digits[digits.length - 1]);
+  return Number(
+    isTie && last % 2 === 1 ? digits.slice(0, -1) + (last - 1) : digits
+  );
+}
+
+/**
  * Truncates integer value to number of places. If roundOff is specified round value instead to the number of places.
  */
 export function truncate(
@@ -28,47 +52,22 @@ export function truncate(
   const sign = Math.abs(num) === num ? 1 : -1;
   num = Math.abs(num);
 
+  if (roundOff) return sign * roundHalfEven(num, precision);
+
   let result = Math.trunc(num);
   const decimals = parseFloat((num - result).toFixed(Math.abs(precision) + 1));
 
-  if (precision === 0) {
-    const firstDigit = Math.trunc(10 * decimals);
-    if (
-      roundOff &&
-      (((result & 1) === 1 && firstDigit >= 5) || firstDigit > 5)
-    ) {
-      result++;
-    }
-  } else if (precision > 0) {
+  if (precision > 0) {
     const offset = Math.pow(10, precision);
-    let remainder = Math.trunc(decimals * offset);
-
-    // last digit before cut off
-    const lastDigit = Math.trunc(decimals * offset * 10) % 10;
-
-    // add one if last digit is greater than 5
-    if (roundOff && lastDigit > 5) {
-      remainder += 1;
-    }
+    const remainder = Math.trunc(decimals * offset);
 
     // compute decimal remainder and add to whole number
     // manually formatting float re
     result = (result * offset + remainder) / offset;
-  } else {
+  } else if (precision < 0) {
     // handle negative decimal places
     const offset = Math.pow(10, -1 * precision);
-    let excess = result % offset;
-    result = Math.max(0, result - excess);
-
-    // for negative values the absolute must increase so we round up the last digit if >= 5
-    if (roundOff && sign === -1) {
-      while (excess > 10) {
-        excess -= excess / 10;
-      }
-      if (result > 0 && excess >= 5) {
-        result += offset;
-      }
-    }
+    result = Math.max(0, result - (result % offset));
   }
 
   return result * sign;
