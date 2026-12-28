@@ -2,6 +2,18 @@ import { runTest, testPath } from "../../../support";
 
 runTest(testPath(import.meta.url), {
   $dateFromString: [
+    [
+      { dateString: "20240229", format: "%Y%m%d" },
+      new Date("2024-02-29T00:00:00Z")
+    ],
+    [
+      { dateString: "2024-0229T143506", format: "%Y-%m%dT%H%M%S" },
+      new Date("2024-02-29T14:35:06Z")
+    ],
+    [
+      { dateString: "202400110", format: "%Y0%m%d" },
+      new Date("2024-01-10T00:00:00Z")
+    ],
     [{ dateString: null, onNull: "NULL" }, "NULL"],
     [{ dateString: "Mon Jul, 2018", onError: "ERROR" }, "ERROR"],
     [
