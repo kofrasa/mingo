@@ -88,28 +88,35 @@ export function regexSearch(
     assert(regexOptions.indexOf("g") === -1, "global option 'g' not supported");
   }
 
-  let input = val.input;
-  const re = new RegExp(val.regex, regexOptions);
+  const input = val.input;
+  const { source, flags } = new RegExp(val.regex, regexOptions);
+  // always search the whole input, so that `idx` and anchors refer to its start.
+  const re = new RegExp(source, flags.includes("g") ? flags : flags + "g");
 
-  let m: RegExpMatchArray | null;
+  let m: RegExpExecArray | null;
   const matches = new Array<Any>();
-  let offset = 0;
+  // MongoDB counts `idx` in code points, `m.index` is in UTF-16 units.
+  let idx = 0;
+  let prev = 0;
   while ((m = re.exec(input))) {
+    idx += [...input.slice(prev, m.index)].length;
+    prev = m.index;
     const result: {
       match: string;
       idx: number;
       captures: Array<string | null>;
     } = {
       match: m[0],
-      idx: (m.index as number) + offset,
+      idx,
       captures: []
     };
     for (let i = 1; i < m.length; i++) result.captures.push(m[i] || null);
     matches.push(result);
     if (!reOpts.global) break;
 
-    offset = (m.index as number) + m[0].length;
-    input = input.substring(offset);
+    // an empty match does not move `lastIndex`, so step over one code point.
+    if (!m[0]) re.lastIndex += input.codePointAt(m.index)! > 0xffff ? 2 : 1;
+    if (re.lastIndex >= input.length) break;
   }
 
   return matches;
