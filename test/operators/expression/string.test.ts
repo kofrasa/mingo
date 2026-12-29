@@ -18,7 +18,17 @@ support.runTest("operators/expression/string", {
     [["cafeteria", "e"], 3],
     [["cafétéria", "é"], 3],
     [["cafétéria", "e"], -1],
-    [["cafétéria", "t"], 4], // "5" is an error in MongoDB docs.
+    [["cafétéria", "t"], 5],
+    [["cafétéria", "é", 4], 6],
+    [["a👍b", "b"], 5],
+    [["a👍👍", "👍", 2], 5],
+    [["a👍b", "b", 0, 5], -1],
+    [["a👍b", "b", 0, 6], 5],
+    [["€€", "€", 0, 5], 0],
+    [["€€", "€", 1, 5], -1],
+    [["é", "", 2], 2],
+    [["é", "", 3], -1],
+    [["abc", "", 5, 9], -1],
     [["foo.bar.fi", ".", 5], 7],
     [["vanilla", "ll", 0, 2], -1],
     [["vanilla", "ll", -1], Error()], // Error
