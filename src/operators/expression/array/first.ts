@@ -1,6 +1,6 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
-import { flatten, isArray, isNil } from "../../../util";
+import { flatten, isArray, isNil, isString } from "../../../util";
 import { $first as __first } from "../../accumulator/first";
 import { errExpectArray } from "../_internal";
 
@@ -14,5 +14,12 @@ export const $first = (obj: AnyObject, expr: Any, options: Options): Any => {
   if (!isArray(arr)) {
     return errExpectArray(options.failOnError, "$first");
   }
-  return flatten(arr)[0];
+  // Non-string single valued array expressions are not unwrapped during evaluation with evalExpr(),
+  // so we explicitly flatten the array before taking the first elememt. If the single element
+  // is an array, we use the entire array as the argument per MongoDB behavior so do not flatten.
+  if (isArray(expr) && expr.length === 1) {
+    if (!(isString(expr[0]) || isArray(expr[0])))
+      return flatten(arr)[0] ?? null;
+  }
+  return arr[0] ?? null;
 };

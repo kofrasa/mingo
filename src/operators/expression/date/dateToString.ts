@@ -7,7 +7,6 @@ import {
   DATE_FORMAT,
   DATE_FORMAT_SYM_RE,
   DATE_SYM_TABLE,
-  DatePartFormatter,
   dayOfYear,
   formatTimezone,
   isoWeek,
@@ -38,7 +37,7 @@ const DATE_FUNCTIONS: Record<string, Callback<number, Date>> = {
   "%U": weekOfYear,
   "%V": isoWeek,
   "%j": dayOfYear,
-  "%w": (d: Date) => d.getUTCDay() //dayOfWeek
+  "%w": (d: Date) => d.getUTCDay() + 1 //dayOfWeek
 };
 
 /**
@@ -54,7 +53,7 @@ const DATE_FUNCTIONS: Record<string, Callback<number, Date>> = {
  * %S	Second (2 digits, zero padded)	00-60
  * %u	Day of week number in ISO 8601 format (1-Monday, 7-Sunday)	1-7
  * %V	Week of Year in ISO 8601 format	1-53
- * %w Day of week as an integer (0-Sunday, 6-Saturday) 0-6
+ * %w	Day of week (1-Sunday, 7-Saturday)	1-7
  * %Y	Year (4 digits, zero padded)	0000-9999
  * %z	The timezone offset from UTC.	+/-[hh][mm]
  * %Z	The minutes offset from UTC as a number. For example, if the timezone offset (+/-[hhmm]) was +0445, the minutes offset is +285.	+/-mmm
@@ -67,46 +66,35 @@ export const $dateToString = (obj: AnyObject, expr: Any, options: Options) => {
   if (isNil(args.date)) return args.onNull;
 
   const date = computeDate(obj, args.date, options);
-  let format = args.format ?? DATE_FORMAT;
+  const format = args.format ?? DATE_FORMAT;
   const minuteOffset = parseTimezone(args.timezone, date);
-  const matches = format.match(DATE_FORMAT_SYM_RE);
-
-  if (!matches) return format;
 
   // adjust the date to reflect timezone
   adjustDate(date, minuteOffset);
 
-  for (let i = 0, len = matches.length; i < len; i++) {
-    const formatSpec = matches[i];
+  // replace each specifier with its value in one pass, so that a value is never read as a specifier
+  return format.replace(DATE_FORMAT_SYM_RE, formatSpec => {
     assert(
       formatSpec in DATE_SYM_TABLE,
       `$dateToString: invalid format specifier ${formatSpec}`
     );
     const { name, padding } = DATE_SYM_TABLE[formatSpec];
     const fn = DATE_FUNCTIONS[formatSpec] as Callback<number, Date>;
-    let value: string | DatePartFormatter = "";
 
-    if (fn) {
-      value = padDigits(fn(date), padding);
-    } else {
-      switch (name) {
-        case "timezone":
-          value = formatTimezone(minuteOffset);
-          break;
-        case "minute_offset":
-          value = minuteOffset.toString();
-          break;
-        case "abbr_month":
-        case "full_month": {
-          const format = name.startsWith("abbr") ? "short" : "long";
-          value = date.toLocaleString("en-US", { month: format });
-          break;
-        }
+    if (fn) return padDigits(fn(date), padding);
+
+    switch (name) {
+      case "timezone":
+        return formatTimezone(minuteOffset);
+      case "minute_offset":
+        return minuteOffset.toString();
+      case "abbr_month":
+      case "full_month": {
+        const month = name.startsWith("abbr") ? "short" : "long";
+        return date.toLocaleString("en-US", { month });
       }
+      default:
+        return "%"; // percent_literal
     }
-    // replace the match with resolved value
-    format = format.replace(formatSpec, value);
-  }
-
-  return format;
+  });
 };

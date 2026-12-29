@@ -37,7 +37,7 @@ const SORT_ORDER: Record<string, number> = {
   function: 12
 };
 
-const simpleCmp = <T extends number | boolean>(a: T, b: T) =>
+export const simpleCmp = <T extends number | boolean>(a: T, b: T) =>
   a < b ? -1 : a > b ? 1 : 0;
 
 /** UTF-8 byte order is code point order; no need to encode either string. */
