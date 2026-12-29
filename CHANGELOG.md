@@ -15,6 +15,7 @@
 - `$dateToString` returns 1 (Sunday) to 7 (Saturday) for `%w`, like `$dayOfWeek`, and `%` for `%%`, as in MongoDB. It used to return 0 to 6, and nothing for `%%`.
 - `$addToSet` update operator keeps duplicates that are already in the array and always adds a new value (`3` added to `[1, 1, 2]` is `[1, 1, 2, 3]`, it used to change nothing), and adds repeated values in `$each` once when the field is missing, as in MongoDB.
 - `$strcasecmp` upper-cases ASCII letters only before it compares, as in MongoDB (`{ $strcasecmp: ["_", "a"] }` is `1`, not `-1`). Non-ASCII letters are compared as they are (`"é"` and `"É"` are not equal).
+- expression operators support passing arguments as single-valued array with string expression for unary operators.
 
 ## 7.2.8 / 2026-12-01
 

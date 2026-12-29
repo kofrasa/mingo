@@ -9,7 +9,9 @@ runTest("operators/expression/type", {
     [true, "true"],
     [false, "false"],
     [2.5, "2.5"],
-    [new Date("2018-03-27T16:58:51.538Z"), "2018-03-27T16:58:51.538Z"]
+    [new Date("2018-03-27T16:58:51.538Z"), "2018-03-27T16:58:51.538Z"],
+    ["$n", "2", { obj: { n: 2 } }],
+    [["$n"], "2", { obj: { n: 2 } }]
   ],
 
   $toDouble: [[null, null]],
@@ -23,7 +25,8 @@ runTest("operators/expression/type", {
     [new Date("2018-03-26T04:38:28.044Z"), true],
     ["false", true],
     ["", true],
-    [null, null]
+    [null, null],
+    ["$missing", null]
   ],
 
   $toLong: [
@@ -156,7 +159,9 @@ runTest("operators/expression/type", {
     [[1, 2, 3], "array"],
     [new Date(), "date"],
     [null, "null"],
-    [undefined, "missing"]
+    [undefined, "missing"],
+    ["$n", "int", { obj: { n: 1 } }],
+    [["$n"], "int", { obj: { n: 1 } }]
   ]
 });
 

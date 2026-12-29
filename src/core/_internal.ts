@@ -382,7 +382,23 @@ function computeOperator(
   const context = options.context;
   // if the field of the object is a valid operator
   const fn = context.getOperator(OpType.EXPRESSION, operator);
-  if (fn) return fn(obj, expr, options);
+  if (fn) {
+    // Expression operators that accept a single argument may be passed as a single-valued
+    // array with a string expression that resolves to the final argument value.
+    // We unwrap the single-valued array to pass the final argument value to the operator function.
+    // Operators are responsible for handling single-valued array arguments that are not string expressions.
+    if (
+      operator !== "$literal" &&
+      isArray(expr) &&
+      expr.length === 1 &&
+      isString(expr[0]) &&
+      expr[0][0] === "$"
+    ) {
+      expr = expr[0];
+    }
+
+    return fn(obj, expr, options);
+  }
 
   // handle accumulators
   const accFn = context.getOperator(OpType.ACCUMULATOR, operator)!;
