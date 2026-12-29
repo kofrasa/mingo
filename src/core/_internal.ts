@@ -406,16 +406,14 @@ function computeOperator(
   // operator was not found
   assert(!!accFn, `accumulator '${operator}' is not registered.`);
 
-  // if object is not an array, resolve the operand to an array of values.
+  // if object is not an array, attempt to resolve to array.
   if (!isArray(obj)) {
-    // a list with one expression is the same as that expression.
-    const operand: Any =
-      isArray(expr) && expr.length === 1 ? (expr[0] as Any) : expr;
-    const value = computeExpression(obj, operand, options);
-    obj = isArray(value) ? value : [value];
+    obj = computeExpression(obj, expr, options);
     expr = null;
   }
 
+  assert(isArray(obj), `arguments must resolve to array for ${operator}.`);
+
   // accumulator must override the root accordingly. we pass the full context as is.
-  return accFn(obj as Any[], expr, options);
+  return accFn(obj, expr, options);
 }
