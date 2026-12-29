@@ -83,7 +83,15 @@ support.runTest("operators/expression/string", {
     [["Ａ", "😀"], -1],
     [["13Q1", "13q4"], -1],
     [["13Q4", "13q4"], 0],
-    [["14Q2", "13q4"], 1]
+    [["14Q2", "13q4"], 1],
+    [["az", "AZ"], 0],
+    [["AB", "abc"], -1],
+    // MongoDB upper-cases, so "_" and "`" sort after the letters.
+    [["user_1", "userA"], 1],
+    [["`", "a"], 1],
+    [["{", "["], 1],
+    // Only ASCII letters are case-insensitive in MongoDB.
+    [["é", "É"], 1]
   ],
 
   $substrCP: [
@@ -1132,6 +1140,119 @@ support.runTestPipeline("$regexFindAll operator", [
   //     { "_id" : 6, "description" : "métier work vocation", "returnObject" : [] }
   //   ]
   // }
+
+  {
+    message:
+      "$regexFindAll 'idx' of every match is from the start of the input",
+    input: [{ _id: 1, text: "a1b2c3" }],
+    pipeline: [
+      {
+        $project: {
+          all: { $regexFindAll: { input: "$text", regex: "([a-c][1-3])" } },
+          anchored: { $regexFindAll: { input: "$text", regex: "^[a-c][1-3]" } }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        all: [
+          { match: "a1", idx: 0, captures: ["a1"] },
+          { match: "b2", idx: 2, captures: ["b2"] },
+          { match: "c3", idx: 4, captures: ["c3"] }
+        ],
+        anchored: [{ match: "a1", idx: 0, captures: [] }]
+      }
+    ]
+  },
+
+  {
+    message: "$regexFind and $regexFindAll count 'idx' in code points",
+    input: [{ _id: 1, text: "😀a1b2" }],
+    pipeline: [
+      {
+        $project: {
+          first: { $regexFind: { input: "$text", regex: "[a-c][1-3]" } },
+          all: { $regexFindAll: { input: "$text", regex: "[a-c][1-3]" } }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        first: { match: "a1", idx: 1, captures: [] },
+        all: [
+          { match: "a1", idx: 1, captures: [] },
+          { match: "b2", idx: 3, captures: [] }
+        ]
+      }
+    ]
+  },
+
+  {
+    message: "$regexFindAll moves past an empty match",
+    input: [{ _id: 1, text: "aéé" }],
+    pipeline: [
+      {
+        $project: {
+          returnObject: { $regexFindAll: { input: "$text", regex: "(?=é)" } }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        returnObject: [
+          { match: "", idx: 1, captures: [] },
+          { match: "", idx: 2, captures: [] }
+        ]
+      }
+    ]
+  },
+
+  {
+    message: "$regexFindAll moves past an empty match before an emoji",
+    input: [{ _id: 1, text: "😀a" }],
+    pipeline: [
+      {
+        $project: {
+          returnObject: { $regexFindAll: { input: "$text", regex: "b*" } }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        returnObject: [
+          { match: "", idx: 0, captures: [] },
+          { match: "", idx: 1, captures: [] }
+        ]
+      }
+    ]
+  },
+
+  {
+    message: "$regexFindAll accepts a regex that is already global",
+    input: [{ _id: 1, text: "a1b2" }],
+    pipeline: [
+      {
+        $project: {
+          returnObject: {
+            $regexFindAll: { input: "$text", regex: /[a-c][1-3]/g }
+          }
+        }
+      }
+    ],
+    expected: [
+      {
+        _id: 1,
+        returnObject: [
+          { match: "a1", idx: 0, captures: [] },
+          { match: "b2", idx: 2, captures: [] }
+        ]
+      }
+    ]
+  },
 
   {
     message: "$regexFindAll to Parse Email from String",

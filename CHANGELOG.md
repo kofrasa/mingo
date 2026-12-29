@@ -7,12 +7,16 @@
 - `$median` and `$percentile` sort numbers by value, not as text (`$median` of `[1, 2, 10]` is `2`, not `10`), as in MongoDB.
 - `$mod` query operator truncates decimal values of the divisor, the remainder and the field toward zero (`{ $mod: [4.5, 0] }` is `{ $mod: [4, 0] }`, and `11.5` matches `{ $mod: [2, 1] }`), as in MongoDB. An argument that is not two finite numbers matches nothing, and values outside the 64-bit integer range do not match.
 - `$sample` returns each document at most once, and all of them when `size` is larger than the input, as in MongoDB. It used to repeat documents to reach `size`, and returned `undefined` items for an empty input.
+- `$regexFindAll` returns the `idx` of every match from the start of the input (it was wrong from the third match on), matches `^` only at the start, and no longer loops forever on an empty match, as in MongoDB.
+- `$regexFind` and `$regexFindAll` return `idx` in code points, so characters above `U+FFFF` such as emoji count as one, as in MongoDB.
 - `$gte` and `$lte` query operators with `null` match missing fields, as in MongoDB.
 - Positional `$` projection returns the first matching element when the array has more than 10 items (`{ "nums.$": 1 }` for `nums: { $gte: 2 }` on `[0..11]` is `[2]`, not `[10]`), as in MongoDB.
 - `$substr` and `$substrBytes` return the rest of the string when the count is negative or goes past the end (`{ $substr: ["hello", 1, -1] }` is `"ello"`), and `""` when the index is past the end, as in MongoDB. These cases used to throw.
 - `$dateTrunc`, `$dateAdd`, `$dateSubtract`, `$dateDiff`, `$dateFromParts` and `$dateFromString` use the local time of the `timezone` and its offset on that date, as in MongoDB (`$dateTrunc` of `2024-05-15T02:00Z` to the day in `America/New_York` is `2024-05-14T04:00Z`, not `2024-05-15T04:00Z`). `UTC`, `GMT` and names like `America/Argentina/Buenos_Aires` are valid timezones.
 - `$dateToString` returns 1 (Sunday) to 7 (Saturday) for `%w`, like `$dayOfWeek`, and `%` for `%%`, as in MongoDB. It used to return 0 to 6, and nothing for `%%`.
 - `$addToSet` update operator keeps duplicates that are already in the array and always adds a new value (`3` added to `[1, 1, 2]` is `[1, 1, 2, 3]`, it used to change nothing), and adds repeated values in `$each` once when the field is missing, as in MongoDB.
+- `$strcasecmp` upper-cases ASCII letters only before it compares, as in MongoDB (`{ $strcasecmp: ["_", "a"] }` is `1`, not `-1`). Non-ASCII letters are compared as they are (`"é"` and `"É"` are not equal).
+- expression operators support passing arguments as single-valued array with string expression for unary operators.
 
 ## 7.2.8 / 2026-12-01
 

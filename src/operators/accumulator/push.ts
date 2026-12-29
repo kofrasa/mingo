@@ -15,5 +15,3 @@ export const $push = (coll: Any[], expr: Any, options: Options): Any[] => {
   }
   return result;
 };
-
-export type T_PUSH = typeof $push;
