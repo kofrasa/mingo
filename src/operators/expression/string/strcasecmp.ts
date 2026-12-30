@@ -1,8 +1,8 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
-import { isArray, isNil, isString } from "../../../util";
+import { isArray } from "../../../util";
 import { assert, simpleCmp } from "../../../util/_internal";
-import { errExpectArray } from "../_internal";
+import { coerceToString } from "./_internal";
 
 // Code point at index "i", with ASCII letters upper-cased as in MongoDB.
 const upperAt = (s: string, i: number): number => {
@@ -12,6 +12,7 @@ const upperAt = (s: string, i: number): number => {
 
 /**
  * Performs case-insensitive comparison of two strings.
+ * Numbers and dates are compared as strings, and null or missing as an empty string.
  */
 export const $strcasecmp = (
   obj: AnyObject,
@@ -19,19 +20,12 @@ export const $strcasecmp = (
   options: Options
 ): Any => {
   assert(isArray(expr) && expr.length === 2, `$strcasecmp expects array(2)`);
-  const args: string[] = evalExpr(obj, expr, options) as string[];
+  const args = evalExpr(obj, expr, options) as Any[];
   const foe = options.failOnError;
-  let t_nil = true;
-  let t_str = true;
-  for (const v of args) {
-    t_nil &&= isNil(v);
-    t_str &&= isString(v);
-  }
-  if (t_nil) return 0;
-  if (!t_str)
-    return errExpectArray(foe, `$strcasecmp arguments`, { type: "string" });
+  const a = coerceToString(args[0], foe, "$strcasecmp arg1 <string>");
+  const b = coerceToString(args[1], foe, "$strcasecmp arg2 <string>");
+  if (a === null || b === null) return null;
 
-  const [a, b] = args;
   const len = Math.min(a.length, b.length);
   for (let i = 0; i < len; i++) {
     const order = simpleCmp(upperAt(a, i), upperAt(b, i));
