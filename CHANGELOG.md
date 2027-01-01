@@ -11,6 +11,7 @@
 - `$regexFindAll` returns the `idx` of every match from the start of the input (it was wrong from the third match on), matches `^` only at the start, and no longer loops forever on an empty match, as in MongoDB.
 - `$regexFind` and `$regexFindAll` return `idx` in code points, so characters above `U+FFFF` such as emoji count as one, as in MongoDB.
 - `$gte` and `$lte` query operators with `null` match missing fields, as in MongoDB.
+- `$push` update operator applies `$sort` and `$slice` when the field is missing, and sorts by all the fields of `$sort`, as in MongoDB. It used to add the `$each` values as they are to a new array, and to sort by the first field only.
 - Positional `$` projection returns the first matching element when the array has more than 10 items (`{ "nums.$": 1 }` for `nums: { $gte: 2 }` on `[0..11]` is `[2]`, not `[10]`), as in MongoDB.
 - `$max` ignores missing fields in a list of expressions (`{ $max: ["$price", "$missing"] }` for `price: 3` is `3`, not `null`), as in MongoDB.
 - `$stdDevPop` returns `null` when there are no numbers, and `$stdDevSamp` when there are fewer than two, as in MongoDB.
