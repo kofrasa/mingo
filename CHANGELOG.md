@@ -7,6 +7,7 @@
 - `$lookup` with `localField`, `foreignField` and `pipeline` runs the pipeline only on the documents that match on the two fields, as in MongoDB. The pipeline used to run on the whole joined collection.
 - `$dateFromParts` defaults `month` and `day` to 1, carries out-of-range parts into the next part (`{year: 2017, month: 2, day: 30}` is `2017-03-02`, not `2017-02-28`), and supports `isoWeekYear`, `isoWeek` and `isoDayOfWeek`, as in MongoDB.
 - `$$this` in `$reduce` is the current item when the `$reduce` is inside the `in` of `$map` or the `cond` of `$filter`, as in MongoDB. It used to be the item of the outer operator, so summing a list of lists failed.
+- `$bucket` returns only the buckets that have at least one document, as in MongoDB. It used to return empty buckets with `count: 0`.
 - `$median` and `$percentile` sort numbers by value, not as text (`$median` of `[1, 2, 10]` is `2`, not `10`), as in MongoDB.
 - `$round` rounds to the nearest value, and to the even neighbour only for a real tie, as in MongoDB (`3.46` is `3`, not `4`, `2.51` is `3`, not `2`, and `{ $round: [28.73, -1] }` is `30`, not `20`).
 - `$mod` query operator truncates decimal values of the divisor, the remainder and the field toward zero (`{ $mod: [4.5, 0] }` is `{ $mod: [4, 0] }`, and `11.5` matches `{ $mod: [2, 1] }`), as in MongoDB. An argument that is not two finite numbers matches nothing, and values outside the 64-bit integer range do not match.

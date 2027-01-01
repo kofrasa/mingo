@@ -32,6 +32,29 @@ describe(testPath(import.meta.url), () => {
     ]);
   });
 
+  it("does not return buckets without documents", () => {
+    const res = aggregate(
+      [
+        { _id: 1, score: 20 },
+        { _id: 2, score: 120 }
+      ],
+      [
+        {
+          $bucket: {
+            groupBy: "$score",
+            boundaries: [0, 50, 100, 150, 200],
+            default: "other"
+          }
+        }
+      ]
+    );
+
+    expect(res).toEqual([
+      { _id: 0, count: 1 },
+      { _id: 100, count: 1 }
+    ]);
+  });
+
   it("Bucket with 'default' value smaller than lower bound", () => {
     const res = aggregate(
       [
