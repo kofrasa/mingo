@@ -4,6 +4,41 @@ import { aggregate } from "../../../src";
 import { DEFAULT_OPTS } from "../../support";
 
 describe("operators/accumulator/covariancePop", () => {
+  it("returns null for an empty window and zero for one numeric pair", () => {
+    const result = aggregate(
+      [
+        { _id: 0, x: 1, y: 2 },
+        { _id: 1, x: 3, y: 6 },
+        { _id: 2, x: 7, y: 8 }
+      ],
+      [
+        {
+          $setWindowFields: {
+            sortBy: { _id: 1 },
+            output: {
+              population: {
+                $covariancePop: ["$x", "$y"],
+                window: { documents: [1, 2] }
+              },
+              sample: {
+                $covarianceSamp: ["$x", "$y"],
+                window: { documents: [1, 2] }
+              }
+            }
+          }
+        }
+      ],
+      DEFAULT_OPTS
+    );
+
+    expect(result[2]?.population).toBeNull();
+    expect(result).toEqual([
+      { _id: 0, x: 1, y: 2, population: 2, sample: 4 },
+      { _id: 1, x: 3, y: 6, population: 0, sample: null },
+      { _id: 2, x: 7, y: 8, population: null, sample: null }
+    ]);
+  });
+
   it("$covariancePop", () => {
     const result = aggregate(
       [
