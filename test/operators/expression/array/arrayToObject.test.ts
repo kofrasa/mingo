@@ -22,6 +22,34 @@ runTest(testPath(import.meta.url), {
       ],
       { a: 1, b: 2 }
     ],
+    // values that are arrays
+    [
+      [
+        ["a", [1, 2]],
+        ["b", []]
+      ],
+      { a: [1, 2], b: [] }
+    ],
+    [[["a", [1, 2]]], { a: [1, 2] }],
+    // the pairs are a list of arguments with one item
+    [
+      [
+        [
+          ["a", 1],
+          ["b", [2]]
+        ]
+      ],
+      { a: 1, b: [2] }
+    ],
+    [
+      [
+        [
+          { k: "a", v: 1 },
+          { k: "b", v: [2] }
+        ]
+      ],
+      { a: 1, b: [2] }
+    ],
     // non uniform input objects
     [[{ k: "a", v: 1 }, ["b", 2]], Error("array of {k,v}")],
     [[{ k: "a", v: 1 }, ["b", 2]], null, { failOnError: false }],
