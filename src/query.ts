@@ -53,6 +53,8 @@ export class Query<T = AnyObject> {
 
     const whereOperator: { field?: string; expr?: Any } = {};
     for (const field of Object.keys(this.#condition)) {
+      // a comment is only valid at the top level and never affects the match.
+      if (field === "$comment") continue;
       const expr = this.#condition[field as keyof Criteria<T>];
       if ("$where" === field) {
         assert(

@@ -25,4 +25,25 @@ samples.runTestPipeline("operators/pipeline/count", [
     ],
     expected: [{ passing_scores: 4 }],
   },
+  {
+    message: "returns no document when there is nothing to $count",
+    input: [{ _id: 1, score: 88 }],
+    pipeline: [
+      { $match: { score: { $gt: 90 } } },
+      { $count: "passing_scores" }
+    ],
+    expected: []
+  },
+  {
+    message: "returns an empty list for $count of nothing inside $facet",
+    input: [{ _id: 1, score: 88 }],
+    pipeline: [
+      {
+        $facet: {
+          passing: [{ $match: { score: { $gt: 90 } } }, { $count: "total" }]
+        }
+      }
+    ],
+    expected: [{ passing: [] }]
+  }
 ]);

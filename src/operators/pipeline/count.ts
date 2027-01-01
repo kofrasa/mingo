@@ -22,7 +22,7 @@ export function $count(
 
   let i = 0;
   return Lazy(() => {
-    if (i++ == 0) return { value: { [expr]: coll.size() }, done: false };
-    return { done: true };
+    const size = i++ == 0 ? coll.size() : 0;
+    return size ? { value: { [expr]: size }, done: false } : { done: true };
   });
 }

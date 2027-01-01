@@ -22,7 +22,8 @@ runTest("operators/expression/boolean", {
     [true, false],
     [0, true],
     ["string", false],
-    ["", true],
+    ["", false],
+    [[""], false],
     ["", true, { useStrictMode: false }],
     [[], false]
   ],
