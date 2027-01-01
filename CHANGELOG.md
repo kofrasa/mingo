@@ -8,6 +8,7 @@
 - `$$this` in `$reduce` is the current item when the `$reduce` is inside the `in` of `$map` or the `cond` of `$filter`, as in MongoDB. It used to be the item of the outer operator, so summing a list of lists failed.
 - `$median` and `$percentile` sort numbers by value, not as text (`$median` of `[1, 2, 10]` is `2`, not `10`), as in MongoDB.
 - `$mod` query operator truncates decimal values of the divisor, the remainder and the field toward zero (`{ $mod: [4.5, 0] }` is `{ $mod: [4, 0] }`, and `11.5` matches `{ $mod: [2, 1] }`), as in MongoDB. An argument that is not two finite numbers matches nothing, and values outside the 64-bit integer range do not match.
+- `$sample` returns each document at most once, and all of them when `size` is larger than the input, as in MongoDB. It used to repeat documents to reach `size`, and returned `undefined` items for an empty input.
 - `$regexFindAll` returns the `idx` of every match from the start of the input (it was wrong from the third match on), matches `^` only at the start, and no longer loops forever on an empty match, as in MongoDB.
 - `$regexFind` and `$regexFindAll` return `idx` in code points, so characters above `U+FFFF` such as emoji count as one, as in MongoDB.
 - `$gte` and `$lte` query operators with `null` match missing fields, as in MongoDB.
