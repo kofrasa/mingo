@@ -87,7 +87,10 @@ export function $dateFromString(
       if (m !== null) {
         // store and cut out matched part
         dateParts[props.name] = /^\d+$/.exec(m[0]) ? parseInt(m[0]) : m[0];
-        dateString = dateString.substring(m.index + m[0].length + 1);
+        const nextSeparator = separators[separators.length - 1] || "";
+        dateString = dateString.substring(
+          m.index + m[0].length + nextSeparator.length
+        );
 
         // construct expected pattern
         expectedPattern +=
