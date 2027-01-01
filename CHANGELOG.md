@@ -30,6 +30,9 @@
 - `$project` and `find()` projections accept an included `_id` next to exclusions (`{ _id: 1, qty: 0 }`), as in MongoDB.
 - `$comment` is ignored in query criteria, as in MongoDB. It used to throw an "unknown top level operator" error.
 
+**Improvements**
+- `$graphLookup` hashes the `from` collection once, not for every document and depth, and follows each document only once.
+
 ## 7.2.8 / 2026-12-01
 
 **Fixes**

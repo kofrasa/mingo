@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { aggregate, ProcessingMode } from "../../../src";
+import type { AnyObject } from "../../../src/types";
 import { DEFAULT_OPTS, testPath } from "../../support";
 
 describe(testPath(import.meta.url), () => {
@@ -333,5 +334,83 @@ describe(testPath(import.meta.url), () => {
         reportsTo: "Eliot"
       }
     ]);
+  });
+
+  it("reads 'connectToField' once for all documents and depths", () => {
+    let reads = 0;
+    const from = [
+      { _id: 1, name: "Dev" },
+      { _id: 2, name: "Eliot", reportsTo: "Dev" },
+      { _id: 3, name: "Ron", reportsTo: "Eliot" },
+      {
+        _id: 4,
+        get name() {
+          reads++;
+          return "Nobody";
+        }
+      }
+    ];
+    const pipeline = [
+      {
+        $graphLookup: {
+          from,
+          startWith: "$reportsTo",
+          connectFromField: "reportsTo",
+          connectToField: "name",
+          as: "managers"
+        }
+      },
+      { $project: { managers: "$managers._id" } }
+    ];
+
+    expect(aggregate([], pipeline)).toEqual([]);
+    expect(reads).toBe(0);
+
+    const result = aggregate(employees, pipeline);
+    expect(result[4]).toEqual({ _id: 5, managers: [3, 2, 1] });
+    expect(reads).toBe(1);
+  });
+
+  it("expands a document once when many paths lead to it", () => {
+    const readsOfRoot = (levels: number) => {
+      let reads = 0;
+      const from: AnyObject[] = [
+        {
+          _id: "a0",
+          get parents() {
+            reads++;
+            return [];
+          }
+        },
+        { _id: "b0", parents: [] }
+      ];
+      for (let i = 1; i < levels; i++) {
+        const parents = [`a${i - 1}`, `b${i - 1}`];
+        from.push({ _id: `a${i}`, parents }, { _id: `b${i}`, parents });
+      }
+
+      const result = aggregate(
+        [{ _id: 1, parents: [`a${levels - 1}`, `b${levels - 1}`] }],
+        [
+          {
+            $graphLookup: {
+              from,
+              startWith: "$parents",
+              connectFromField: "parents",
+              connectToField: "_id",
+              depthField: "depth",
+              as: "ancestors"
+            }
+          },
+          { $project: { _id: 0, depths: "$ancestors.depth" } }
+        ]
+      );
+
+      const depths = Array.from({ length: levels * 2 }, (_, i) => i >> 1);
+      expect(result).toEqual([{ depths }]);
+      return reads;
+    };
+
+    expect(readsOfRoot(10)).toBe(readsOfRoot(3));
   });
 });

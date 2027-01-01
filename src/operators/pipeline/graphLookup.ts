@@ -2,7 +2,7 @@ import { evalExpr } from "../../core/_internal";
 import { Iterator, Lazy } from "../../lazy";
 import { Query } from "../../query";
 import type { Any, AnyObject, Options } from "../../types";
-import { assert, flatten, HashMap, isArray, isNil, setValue } from "../../util";
+import { assert, HashMap, isArray, isNil, setValue } from "../../util";
 import { resolveCollection } from "./_internal";
 import { $lookup } from "./lookup";
 
@@ -54,6 +54,9 @@ export function $graphLookup(
   // extra match condition
   const query = new Query(matchExpr ?? {}, options);
 
+  let frontier = Lazy([]);
+  let lookup: Iterator | undefined;
+
   return coll.map((obj: AnyObject) => {
     // initial object to start matching
     const matchObj = {};
@@ -62,32 +65,34 @@ export function $graphLookup(
       connectFromField,
       evalExpr(obj, expr.startWith, options)
     );
+    // create the lookup once because it hashes the entire 'from' collection.
+    lookup ??= $lookup(
+      Lazy(() => frontier.next()),
+      {
+        from: fromColl,
+        localField: connectFromField,
+        foreignField: connectToField,
+        as: asField
+      },
+      options
+    );
     let matches: AnyObject[] = [matchObj];
     let i = -1;
     const map = HashMap.init<AnyObject, number>();
     do {
       i++;
-      matches = flatten(
-        $lookup(
-          Lazy(matches),
-          {
-            from: fromColl,
-            localField: connectFromField,
-            foreignField: connectToField,
-            as: asField
-          },
-          options
-        )
-          .map((o: AnyObject) => o[asField] as AnyObject)
-          .collect()
-      ) as AnyObject[];
-      // filter matches by additional 'restrictSearchWithMatch' condition
-      matches = matches.filter(o => query.test(o));
-      const oldSize = map.size;
-      for (const k of matches) map.set(k, map.get(k) ?? i);
-      // check to see if there are any new items
-      if (oldSize == map.size) break;
-    } while (isNil(maxDepth) || i < maxDepth);
+      frontier = Lazy(matches);
+      // only new items are expanded at the next depth
+      matches = [];
+      lookup.each((o: AnyObject) => {
+        for (const k of o[asField] as AnyObject[]) {
+          // filter matches by additional 'restrictSearchWithMatch' condition
+          if (!query.test(k) || map.has(k)) continue;
+          map.set(k, i);
+          matches.push(k);
+        }
+      });
+    } while (matches.length && (isNil(maxDepth) || i < maxDepth));
 
     const result = new Array(map.size);
     let n = 0;
