@@ -10,4 +10,4 @@ export const $stdDevPop = (
   coll: AnyObject[],
   expr: Any,
   options: Options
-): number => stddev($push(coll, expr, options).filter(isNumber), false);
+): number | null => stddev($push(coll, expr, options).filter(isNumber), false);

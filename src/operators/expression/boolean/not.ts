@@ -1,6 +1,6 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
-import { ensureArray } from "../../../util";
+import { ensureArray, truthy } from "../../../util/_internal";
 import { errExpectArray } from "../_internal";
 
 /**
@@ -13,5 +13,5 @@ export const $not = (obj: AnyObject, expr: Any, options: Options): Any => {
   if (booleanExpr.length > 1)
     return errExpectArray(options.failOnError, "$not", { size: 1 });
   // use provided value non-array value
-  return !evalExpr(obj, booleanExpr[0], options);
+  return !truthy(evalExpr(obj, booleanExpr[0], options), options.useStrictMode);
 };

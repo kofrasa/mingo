@@ -24,10 +24,12 @@ export function $reduce(
     return errExpectArray(options.failOnError, "$reduce 'input'");
 
   const copts = ComputeOptions.init(options);
-  const locals = { variables: { value: null as Any } };
+  // set 'this' explicitly since an outer $map, $filter or $reduce may have already defined it.
+  const locals = { variables: { value: null as Any, this: null as Any } };
   let result = initialValue;
   for (let i = 0; i < input.length; i++) {
     locals.variables.value = result;
+    locals.variables.this = input[i];
     result = evalExpr(input[i], inExpr, copts.update(locals));
   }
   return result;

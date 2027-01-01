@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { $push } from "../../../src/operators/update";
+import { AnyObject } from "../../../src/types";
 
 describe("operators/update/push", () => {
   it("Cannot push onto invalid field", () => {
@@ -184,6 +185,39 @@ describe("operators/update/push", () => {
         "tests"
       ]);
       expect(state).toEqual({ _id: 3, tests: [100, 89, 70, 20] });
+    });
+
+    it("Sort Array of Documents by Several Fields", () => {
+      const state = {
+        items: [
+          { a: 1, b: 1 },
+          { a: 1, b: 2 }
+        ]
+      };
+      $push(
+        { items: { $each: [{ a: 0, b: 5 }], $sort: { a: 1, b: -1 } } },
+        []
+      )(state);
+      expect(state.items).toEqual([
+        { a: 0, b: 5 },
+        { a: 1, b: 2 },
+        { a: 1, b: 1 }
+      ]);
+    });
+  });
+
+  describe("modifiers on a missing field", () => {
+    it.each([
+      [{ $each: [3, 1, 2], $sort: 1 }, [1, 2, 3]],
+      [{ $each: [3, 1, 2], $slice: 2 }, [3, 1]],
+      [{ $each: [3, 1, 2], $slice: -1 }, [2]],
+      [{ $each: [3, 1, 2], $slice: 0 }, []],
+      [{ $each: [3, 1, 2], $sort: 1, $slice: 2 }, [1, 2]],
+      [{ $each: [] }, []]
+    ])("%j", (spec, expected) => {
+      const state: AnyObject = {};
+      expect($push({ scores: spec }, [])(state)).toEqual(["scores"]);
+      expect(state).toEqual({ scores: expected });
     });
   });
 });

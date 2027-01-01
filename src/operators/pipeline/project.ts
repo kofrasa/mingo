@@ -236,7 +236,7 @@ function getPositionalFilter(
         // must check these as a group to identify all matching indices
         selectors.$or.push([key, pred, leaf]);
       }
-    } else if (isOperator(key)) {
+    } else if (isOperator(key) && key !== "$comment") {
       assert(
         !!COMPOUND_OPS[key as keyof typeof COMPOUND_OPS],
         `${OP}: '${key}' is not allowed in this context`

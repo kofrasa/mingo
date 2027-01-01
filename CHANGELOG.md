@@ -4,19 +4,30 @@
 
 **Fixes**
 - `$indexOfBytes` counts bytes for the result, `start` and `end`, not UTF-16 code units (`{ $indexOfBytes: ["cafétéria", "t"] }` is `5`, not `4`), as in MongoDB.
+- `$lookup` with `localField`, `foreignField` and `pipeline` runs the pipeline only on the documents that match on the two fields, as in MongoDB. The pipeline used to run on the whole joined collection.
 - `$dateFromParts` defaults `month` and `day` to 1, carries out-of-range parts into the next part (`{year: 2017, month: 2, day: 30}` is `2017-03-02`, not `2017-02-28`), and supports `isoWeekYear`, `isoWeek` and `isoDayOfWeek`, as in MongoDB.
+- `$$this` in `$reduce` is the current item when the `$reduce` is inside the `in` of `$map` or the `cond` of `$filter`, as in MongoDB. It used to be the item of the outer operator, so summing a list of lists failed.
 - `$median` and `$percentile` sort numbers by value, not as text (`$median` of `[1, 2, 10]` is `2`, not `10`), as in MongoDB.
+- `$round` rounds to the nearest value, and to the even neighbour only for a real tie, as in MongoDB (`3.46` is `3`, not `4`, `2.51` is `3`, not `2`, and `{ $round: [28.73, -1] }` is `30`, not `20`).
 - `$mod` query operator truncates decimal values of the divisor, the remainder and the field toward zero (`{ $mod: [4.5, 0] }` is `{ $mod: [4, 0] }`, and `11.5` matches `{ $mod: [2, 1] }`), as in MongoDB. An argument that is not two finite numbers matches nothing, and values outside the 64-bit integer range do not match.
+- `$sample` returns each document at most once, and all of them when `size` is larger than the input, as in MongoDB. It used to repeat documents to reach `size`, and returned `undefined` items for an empty input.
 - `$regexFindAll` returns the `idx` of every match from the start of the input (it was wrong from the third match on), matches `^` only at the start, and no longer loops forever on an empty match, as in MongoDB.
 - `$regexFind` and `$regexFindAll` return `idx` in code points, so characters above `U+FFFF` such as emoji count as one, as in MongoDB.
 - `$gte` and `$lte` query operators with `null` match missing fields, as in MongoDB.
+- `$push` update operator applies `$sort` and `$slice` when the field is missing, and sorts by all the fields of `$sort`, as in MongoDB. It used to add the `$each` values as they are to a new array, and to sort by the first field only.
 - Positional `$` projection returns the first matching element when the array has more than 10 items (`{ "nums.$": 1 }` for `nums: { $gte: 2 }` on `[0..11]` is `[2]`, not `[10]`), as in MongoDB.
+- `$max` ignores missing fields in a list of expressions (`{ $max: ["$price", "$missing"] }` for `price: 3` is `3`, not `null`), as in MongoDB.
+- `$stdDevPop` returns `null` when there are no numbers, and `$stdDevSamp` when there are fewer than two, as in MongoDB.
 - `$substr` and `$substrBytes` return the rest of the string when the count is negative or goes past the end (`{ $substr: ["hello", 1, -1] }` is `"ello"`), and `""` when the index is past the end, as in MongoDB. These cases used to throw.
 - `$dateTrunc`, `$dateAdd`, `$dateSubtract`, `$dateDiff`, `$dateFromParts` and `$dateFromString` use the local time of the `timezone` and its offset on that date, as in MongoDB (`$dateTrunc` of `2024-05-15T02:00Z` to the day in `America/New_York` is `2024-05-14T04:00Z`, not `2024-05-15T04:00Z`). `UTC`, `GMT` and names like `America/Argentina/Buenos_Aires` are valid timezones.
 - `$dateToString` returns 1 (Sunday) to 7 (Saturday) for `%w`, like `$dayOfWeek`, and `%` for `%%`, as in MongoDB. It used to return 0 to 6, and nothing for `%%`.
 - `$addToSet` update operator keeps duplicates that are already in the array and always adds a new value (`3` added to `[1, 1, 2]` is `[1, 1, 2, 3]`, it used to change nothing), and adds repeated values in `$each` once when the field is missing, as in MongoDB.
 - `$strcasecmp` upper-cases ASCII letters only before it compares, as in MongoDB (`{ $strcasecmp: ["_", "a"] }` is `1`, not `-1`). Non-ASCII letters are compared as they are (`"é"` and `"É"` are not equal).
 - expression operators support passing arguments as single-valued array with string expression for unary operators.
+- `$count` stage returns no document when it receives none (it used to return `{ total: 0 }`), as in MongoDB.
+- `$not` expression operator returns `false` for `""` in strict mode, like the other boolean operators and MongoDB. With `useStrictMode: false` it is still `true`.
+- `$project` and `find()` projections accept an included `_id` next to exclusions (`{ _id: 1, qty: 0 }`), as in MongoDB.
+- `$comment` is ignored in query criteria, as in MongoDB. It used to throw an "unknown top level operator" error.
 
 ## 7.2.8 / 2026-12-01
 

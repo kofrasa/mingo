@@ -39,6 +39,76 @@ runTest(testPath(import.meta.url), {
         in: { $concatArrays: ["$$value", "$$this"] }
       },
       [1, 2, 3, 4, 5, 6]
+    ],
+    // "$$this" is the item of the inner array
+    [
+      {
+        input: [[1, 2], [3]],
+        initialValue: [],
+        in: {
+          $concatArrays: [
+            "$$value",
+            [
+              {
+                $reduce: {
+                  input: "$$this",
+                  initialValue: 0,
+                  in: { $add: ["$$value", "$$this"] }
+                }
+              }
+            ],
+            ["$$this"]
+          ]
+        }
+      },
+      [3, [1, 2], 3, [3]]
+    ]
+  ],
+  $map: [
+    [
+      {
+        input: [
+          [1, 2],
+          [3, 4]
+        ],
+        in: {
+          sum: {
+            $reduce: {
+              input: "$$this",
+              initialValue: 0,
+              in: { $add: ["$$value", "$$this"] }
+            }
+          },
+          items: "$$this"
+        }
+      },
+      [
+        { sum: 3, items: [1, 2] },
+        { sum: 7, items: [3, 4] }
+      ]
+    ]
+  ],
+  $filter: [
+    [
+      {
+        input: [
+          [1, 2],
+          [3, 4]
+        ],
+        cond: {
+          $gt: [
+            {
+              $reduce: {
+                input: "$$this",
+                initialValue: 0,
+                in: { $add: ["$$value", "$$this"] }
+              }
+            },
+            4
+          ]
+        }
+      },
+      [[3, 4]]
     ]
   ]
 });

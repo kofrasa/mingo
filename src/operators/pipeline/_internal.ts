@@ -46,6 +46,7 @@ export function validateProjection(
 
   const idKey = options?.idKey;
   let idKeyExcluded = false;
+  let idKeyIncluded = false;
 
   for (const k of keys) {
     // validate operators are respected
@@ -66,6 +67,8 @@ export function validateProjection(
       if (k === idKey) {
         idKeyExcluded = true;
       } else res.exclusions.push(k);
+    } else if (isRoot && k === idKey && (v === true || isNumber(v))) {
+      idKeyIncluded = true;
     } else if (!isObject(v)) {
       res.inclusions.push(k);
     } else {
@@ -92,6 +95,10 @@ export function validateProjection(
   // process the idKey
   if (idKeyExcluded) {
     res.exclusions.push(idKey);
+  }
+  // the idKey is the only field that can be included next to exclusions.
+  if (idKeyIncluded && !res.exclusions.length) {
+    res.inclusions.push(idKey);
   }
   if (isRoot) {
     const p = new PathValidator();

@@ -19,6 +19,30 @@ const productsData = [
 
 runTestPipeline("operators/pipeline/project", [
   {
+    message: "can $project with _id: 1 before an exclusion",
+    input: [{ _id: 1, qty: 5, size: { w: 2, h: 3 } }],
+    pipeline: [{ $project: { _id: 1, qty: 0 } }],
+    expected: [{ _id: 1, size: { w: 2, h: 3 } }]
+  },
+  {
+    message: "can $project with _id: 1 after an exclusion",
+    input: [{ _id: 1, qty: 5, size: { w: 2, h: 3 } }],
+    pipeline: [{ $project: { qty: 0, _id: 1 } }],
+    expected: [{ _id: 1, size: { w: 2, h: 3 } }]
+  },
+  {
+    message: "can $project with _id: true with an exclusion",
+    input: [{ _id: 1, qty: 5, size: { w: 2, h: 3 } }],
+    pipeline: [{ $project: { _id: true, qty: false } }],
+    expected: [{ _id: 1, size: { w: 2, h: 3 } }]
+  },
+  {
+    message: "can $project with _id: 1 with a nested exclusion",
+    input: [{ _id: 1, qty: 5, size: { w: 2, h: 3 } }],
+    pipeline: [{ $project: { _id: 1, size: { w: 0 } } }],
+    expected: [{ _id: 1, qty: 5, size: { h: 3 } }]
+  },
+  {
     message: "can project and rename fields with $project",
     pipeline: [
       { $unwind: "$scores" },
@@ -681,6 +705,15 @@ describe(testPath(import.meta.url) + ": More Tests", () => {
       expect(() =>
         validateProjection({ x: "$name", y: 0 }, opts, true)
       ).toThrow(/Cannot do exclusion and inclusion in projection./);
+    });
+
+    it.each([
+      { name: "another inclusion", expr: { _id: 1, a: 1, b: 0 } },
+      { name: "a computed _id", expr: { _id: "$a", b: 0 } }
+    ])("rejects an exclusion next to $name", ({ expr }) => {
+      expect(() => validateProjection(expr, opts, true)).toThrow(
+        /Cannot do exclusion and inclusion in projection./
+      );
     });
 
     it("rejects multiple positional projections", () => {
