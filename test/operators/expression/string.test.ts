@@ -79,7 +79,18 @@ support.runTest("operators/expression/string", {
 
   $strcasecmp: [
     [[null, undefined], 0],
-    [[12, "23"], Error("array of string")],
+    // null and missing are an empty string, numbers and dates are strings.
+    [[null, "a"], -1],
+    [["a", undefined], 1],
+    [["", null], 0],
+    [[12, "12"], 0],
+    [[12, "23"], -1],
+    [[10, 9], -1],
+    [[new Date(0), "1970-01-01t00:00:00.000z"], 0],
+    [[true, "true"], Error("arg1 <string>")],
+    [["a", ["a"]], Error("arg2 <string>")],
+    [[true, "true"], null, { failOnError: false }],
+    [["a", ["a"]], null, { failOnError: false }],
     [["Ａ", "😀"], -1],
     [["13Q1", "13q4"], -1],
     [["13Q4", "13q4"], 0],
@@ -117,7 +128,10 @@ support.runTest("operators/expression/string", {
 
   $substrBytes: [
     [[null, 2], Error("expects array(3)")],
-    [[100, 0, 1], Error("arg1 <string>")],
+    [[2024, 0, 2], "20"],
+    [[new Date(0), 0, 4], "1970"],
+    [[true, 0, 1], Error("arg1 <string>")],
+    [[true, 0, 1], null, { failOnError: false }],
     [[null, "invalid", 3], Error("<index>")],
     [["", "invalid", 3], Error("<index>")],
     [["", 0, "invalid"], Error("<count>")],
@@ -162,13 +176,26 @@ support.runTest("operators/expression/string", {
   ],
 
   $toLower: [
-    [null, null],
+    [null, ""],
+    ["$missing", ""],
+    [12, "12"],
+    [true, "true"],
+    [/A/, "/a/"],
+    [{ a: 1 }, Error("expression must resolve to string")],
+    [{ a: 1 }, null, { failOnError: false }],
     [["ABC"], "abc"], // accepts array(1) argument
     ["ABC123", "abc123"]
   ],
 
   $toUpper: [
-    [null, null],
+    [null, ""],
+    ["$missing", ""],
+    [12, "12"],
+    [true, "TRUE"],
+    [/a/, "/A/"],
+    ["$v", "5", { obj: { v: 5n } }],
+    [{ a: 1 }, Error("expression must resolve to string")],
+    [{ a: 1 }, null, { failOnError: false }],
     [["abc"], "ABC"], // accepts array(1) argument
     ["abc123", "ABC123"]
   ],

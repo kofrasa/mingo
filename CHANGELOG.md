@@ -20,6 +20,8 @@
 - `$dateToString` returns 1 (Sunday) to 7 (Saturday) for `%w`, like `$dayOfWeek`, and `%` for `%%`, as in MongoDB. It used to return 0 to 6, and nothing for `%%`.
 - `$addToSet` update operator keeps duplicates that are already in the array and always adds a new value (`3` added to `[1, 1, 2]` is `[1, 1, 2, 3]`, it used to change nothing), and adds repeated values in `$each` once when the field is missing, as in MongoDB.
 - `$strcasecmp` upper-cases ASCII letters only before it compares, as in MongoDB (`{ $strcasecmp: ["_", "a"] }` is `1`, not `-1`). Non-ASCII letters are compared as they are (`"é"` and `"É"` are not equal).
+- `$strcasecmp`, `$substr` and `$substrBytes` convert numbers and dates to strings, and `$strcasecmp` takes `null` or a missing field as `""` (`{ $strcasecmp: [null, "a"] }` is `-1`), as in MongoDB. These cases used to throw. (#685)
+- `$toUpper` and `$toLower` return `""` for `null` or a missing field, not `null`, as in MongoDB. (#685)
 - expression operators support passing arguments as single-valued array with string expression for unary operators.
 - `$count` stage returns no document when it receives none (it used to return `{ total: 0 }`), as in MongoDB.
 - `$not` expression operator returns `false` for `""` in strict mode, like the other boolean operators and MongoDB. With `useStrictMode: false` it is still `true`.

@@ -1,8 +1,7 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
-import { assert, isNil, isString } from "../../../util";
-
-/* eslint-disable*/
+import { assert, isDate, isNil, isString } from "../../../util/_internal";
+import { errExpectString } from "../_internal";
 
 const WHITESPACE_CHARS = [
   0x0000, // '\0' Null character
@@ -26,6 +25,22 @@ const WHITESPACE_CHARS = [
   0x2009, // Thin space
   0x200a // Hair space
 ];
+
+/**
+ * Converts an operand to a string as MongoDB does. Numbers and dates are converted,
+ * and null or missing is an empty string. Other types are an error.
+ */
+export function coerceToString(
+  val: Any,
+  failOnError: boolean,
+  prefix: string
+): string | null {
+  if (isNil(val)) return "";
+  if (isString(val)) return val;
+  if (isDate(val)) return val.toISOString();
+  if (typeof val === "number" || typeof val === "bigint") return String(val);
+  return errExpectString(failOnError, prefix);
+}
 
 /** Trims the resolved string */
 export function trimString(
@@ -121,5 +136,3 @@ export function regexSearch(
 
   return matches;
 }
-
-/*eslint-enable*/

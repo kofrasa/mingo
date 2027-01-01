@@ -1,11 +1,8 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, AnyObject, Options } from "../../../types";
-import { assert, isArray, isInteger, isNil, isString } from "../../../util";
-import {
-  errExpectInteger,
-  errExpectString,
-  errInvalidArgs
-} from "../_internal";
+import { assert, isArray, isInteger } from "../../../util";
+import { errExpectInteger, errInvalidArgs } from "../_internal";
+import { coerceToString } from "./_internal";
 
 const OP = "$substrBytes";
 
@@ -17,20 +14,18 @@ const OP = "$substrBytes";
  */
 export const $substrBytes = (obj: AnyObject, expr: Any, options: Options) => {
   assert(isArray(expr) && expr.length === 3, `${OP} expects array(3)`);
-  const [s, index, count] = evalExpr(obj, expr, options) as [
-    string,
+  const [val, index, count] = evalExpr(obj, expr, options) as [
+    Any,
     number,
     number
   ];
   const foe = options.failOnError;
-  const nil = isNil(s);
 
-  if (!nil && !isString(s)) return errExpectString(foe, `${OP} arg1 <string>`);
+  const s = coerceToString(val, foe, `${OP} arg1 <string>`);
+  if (s === null) return null;
   if (!isInteger(index) || index < 0)
     return errExpectInteger(foe, `${OP} arg2 <index>`, { min: 0 });
   if (!isInteger(count)) return errExpectInteger(foe, `${OP} arg3 <count>`);
-
-  if (nil) return "";
 
   const endByte = count < 0 ? Infinity : index + count;
   let utf8Pos = 0;
