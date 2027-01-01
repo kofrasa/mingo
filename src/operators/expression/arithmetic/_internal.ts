@@ -26,6 +26,26 @@ function roundHalfEven(num: number, precision: number): number {
 }
 
 /**
+ * Truncates the exact binary value of a non-negative number to a decimal place.
+ */
+function truncateFraction(num: number, precision: number): number {
+  if (isInteger(num)) return num;
+
+  // Decode the IEEE 754 value to avoid rounding before taking its integer part.
+  const view = new DataView(new ArrayBuffer(8));
+  view.setFloat64(0, num);
+  const bits = view.getBigUint64(0);
+  const exponent = Number((bits >> 52n) & 0x7ffn);
+  const significand =
+    (bits & ((1n << 52n) - 1n)) | (exponent === 0 ? 0n : 1n << 52n);
+  const shift = exponent === 0 ? 1074 : 1075 - exponent;
+  const scaled = (significand * 10n ** BigInt(precision)) >> BigInt(shift);
+
+  // Convert the exact truncated decimal directly to a number without double rounding.
+  return Number(`${scaled}e-${precision}`);
+}
+
+/**
  * Truncates integer value to number of places. If roundOff is specified round value instead to the number of places.
  */
 export function truncate(
@@ -54,17 +74,10 @@ export function truncate(
 
   if (roundOff) return sign * roundHalfEven(num, precision);
 
+  if (precision > 0) return sign * truncateFraction(num, precision);
+
   let result = Math.trunc(num);
-  const decimals = parseFloat((num - result).toFixed(Math.abs(precision) + 1));
-
-  if (precision > 0) {
-    const offset = Math.pow(10, precision);
-    const remainder = Math.trunc(decimals * offset);
-
-    // compute decimal remainder and add to whole number
-    // manually formatting float re
-    result = (result * offset + remainder) / offset;
-  } else if (precision < 0) {
+  if (precision < 0) {
     // handle negative decimal places
     const offset = Math.pow(10, -1 * precision);
     result = Math.max(0, result - (result % offset));

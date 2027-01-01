@@ -9,6 +9,7 @@
 - `$$this` in `$reduce` is the current item when the `$reduce` is inside the `in` of `$map` or the `cond` of `$filter`, as in MongoDB. It used to be the item of the outer operator, so summing a list of lists failed.
 - `$median` and `$percentile` sort numbers by value, not as text (`$median` of `[1, 2, 10]` is `2`, not `10`), as in MongoDB.
 - `$round` rounds to the nearest value, and to the even neighbour only for a real tie, as in MongoDB (`3.46` is `3`, not `4`, `2.51` is `3`, not `2`, and `{ $round: [28.73, -1] }` is `30`, not `20`).
+- `$trunc` truncates the exact floating-point value without rounding up (`{ $trunc: [4.56, 2] }` is `4.55`, not `4.56`), as in MongoDB.
 - `$mod` query operator truncates decimal values of the divisor, the remainder and the field toward zero (`{ $mod: [4.5, 0] }` is `{ $mod: [4, 0] }`, and `11.5` matches `{ $mod: [2, 1] }`), as in MongoDB. An argument that is not two finite numbers matches nothing, and values outside the 64-bit integer range do not match.
 - `$sample` returns each document at most once, and all of them when `size` is larger than the input, as in MongoDB. It used to repeat documents to reach `size`, and returned `undefined` items for an empty input.
 - `$regexFindAll` returns the `idx` of every match from the start of the input (it was wrong from the third match on), matches `^` only at the start, and no longer loops forever on an empty match, as in MongoDB.
