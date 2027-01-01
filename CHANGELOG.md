@@ -11,6 +11,7 @@
 - `$round` rounds to the nearest value, and to the even neighbour only for a real tie, as in MongoDB (`3.46` is `3`, not `4`, `2.51` is `3`, not `2`, and `{ $round: [28.73, -1] }` is `30`, not `20`).
 - `$mod` query operator truncates decimal values of the divisor, the remainder and the field toward zero (`{ $mod: [4.5, 0] }` is `{ $mod: [4, 0] }`, and `11.5` matches `{ $mod: [2, 1] }`), as in MongoDB. An argument that is not two finite numbers matches nothing, and values outside the 64-bit integer range do not match.
 - `$sample` returns each document at most once, and all of them when `size` is larger than the input, as in MongoDB. It used to repeat documents to reach `size`, and returned `undefined` items for an empty input.
+- `$densify` with an array as `bounds` adds the values up to the upper bound, as in MongoDB. It used to stop at the last document (`[0, 9)` with step 1 on `3` and `5` added nothing after `5`).
 - `$regexFindAll` returns the `idx` of every match from the start of the input (it was wrong from the third match on), matches `^` only at the start, and no longer loops forever on an empty match, as in MongoDB.
 - `$regexFind` and `$regexFindAll` return `idx` in code points, so characters above `U+FFFF` such as emoji count as one, as in MongoDB.
 - `$gte` and `$lte` query operators with `null` match missing fields, as in MongoDB.

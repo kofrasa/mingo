@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { aggregate } from "../../../src";
+import { AnyObject } from "../../../src/types";
 import { testPath } from "../../support";
 
 const exampleData = [
@@ -204,6 +205,55 @@ describe(testPath(import.meta.url), () => {
         price: 1029
       }
     ]);
+  });
+
+  describe("Densify up to the upper bound", () => {
+    const densify = (docs: AnyObject[], stage: AnyObject) =>
+      aggregate(docs, [{ $densify: { field: "v", ...stage } }]);
+
+    it("adds values after the last document", () => {
+      const range = { step: 2, bounds: [0, 9] };
+      expect(densify([{ v: 3 }, { v: 20 }, { v: -4 }], { range })).toEqual(
+        [-4, 0, 2, 3, 4, 6, 8, 20].map(v => ({ v }))
+      );
+      expect(densify([{ v: 3 }, { v: 4 }], { range })).toEqual(
+        [0, 2, 3, 4, 6, 8].map(v => ({ v }))
+      );
+    });
+
+    it("adds the whole range when no document has a value", () => {
+      const range = { step: 1, bounds: [0, 3] };
+      expect(densify([], { range })).toEqual([{ v: 0 }, { v: 1 }, { v: 2 }]);
+      expect(densify([{ v: null }], { range })).toEqual([
+        { v: null },
+        { v: 0 },
+        { v: 1 },
+        { v: 2 }
+      ]);
+      expect(densify([], { range, partitionByFields: ["p"] })).toEqual([]);
+    });
+
+    it("adds values after the last document of each partition", () => {
+      const docs = [
+        { v: 3, p: "a" },
+        { v: 4, p: "b" },
+        { v: 5, p: "a" }
+      ];
+      const range = { step: 1, bounds: [3, 7] };
+      const res = densify(docs, { range, partitionByFields: ["p"] });
+      for (const p of ["a", "b"]) {
+        expect(res.filter(o => o.p === p).map(o => o.v)).toEqual([3, 4, 5, 6]);
+      }
+      expect(res.length).toEqual(8);
+    });
+
+    it("adds dates", () => {
+      const day = (n: number) => new Date(Date.UTC(2024, 0, n));
+      const range = { step: 1, unit: "day", bounds: [day(1), day(5)] };
+      expect(densify([{ v: day(2) }], { range })).toEqual(
+        [1, 2, 3, 4].map(n => ({ v: day(n) }))
+      );
+    });
   });
 
   it("Densify Unpartitioned Input", () => {
