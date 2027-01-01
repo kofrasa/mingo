@@ -114,7 +114,8 @@ export function $densify(
   // 2. create `nilIterator` to yield all nil values from collection.
   // 3. create a `densifyIterator` to yield non-nil collection items or generate values to fill within the bounds.
   // 4. return a new iterator that combines the two iterators.
-  // 5. If bounds == "full": create a `fullBoundIterator` that yields remaining dense values based on the maximum in the collection.
+  // 5. If bounds != "partition": create a `remainingIterator` that yields the remaining dense values of each partition.
+  //    These go up to the maximum in the collection for "full", and up to the upper bound for an array.
 
   // bag to hold the peeked object from the collection
   const peekItem = new Array<IteratorResult>();
@@ -236,16 +237,20 @@ export function $densify(
     return { done: false, value: denseObj };
   });
 
-  // handles normal bounds and partition.
-  if (lower !== "full") return concat(nilFieldsIterator, densifyIterator);
+  // a partition ends at its last item.
+  if (lower === "partition") return concat(nilFieldsIterator, densifyIterator);
 
   // used to iterate through the partitions
   let paritionIndex = -1;
   let partitionKeysSet: string[][];
-  // An iterator to return remaining densify values for 'full' bounds.
-  const fullBoundsIterator = Lazy(() => {
+  // An iterator to return remaining densify values for 'full' bounds and array bounds.
+  const remainingIterator = Lazy(() => {
+    const limit = isArray(bounds) ? bounds[1] : maxFieldValue;
     if (paritionIndex === -1) {
-      const fullDensifyValue = nextDensifyValueMap.get(rootKey)!;
+      // the whole range is added when no item has a value and there are no partitions.
+      const startValue =
+        isArray(bounds) && !partitionByFields.length ? bounds[0] : undefined;
+      const fullDensifyValue = nextDensifyValueMap.get(rootKey) ?? startValue!;
       nextDensifyValueMap.delete(rootKey);
       // insertion order of keys is preserved so will be stable.
       partitionKeysSet = Array.from(nextDensifyValueMap.keys());
@@ -262,7 +267,7 @@ export function $densify(
       const partitionMaxValue = nextDensifyValueMap.get(partitionKey)!;
 
       // this partition needs extra documents.
-      if (partitionMaxValue < maxFieldValue) {
+      if (partitionMaxValue < limit) {
         nextDensifyValueMap.set(
           partitionKey,
           computeNextValue(partitionMaxValue)
@@ -281,5 +286,5 @@ export function $densify(
     return { done: true };
   });
 
-  return concat(nilFieldsIterator, densifyIterator, fullBoundsIterator);
+  return concat(nilFieldsIterator, densifyIterator, remainingIterator);
 }
