@@ -21,6 +21,7 @@
 - `$substr` and `$substrBytes` return the rest of the string when the count is negative or goes past the end (`{ $substr: ["hello", 1, -1] }` is `"ello"`), and `""` when the index is past the end, as in MongoDB. These cases used to throw.
 - `$dateTrunc`, `$dateAdd`, `$dateSubtract`, `$dateDiff`, `$dateFromParts` and `$dateFromString` use the local time of the `timezone` and its offset on that date, as in MongoDB (`$dateTrunc` of `2024-05-15T02:00Z` to the day in `America/New_York` is `2024-05-14T04:00Z`, not `2024-05-15T04:00Z`). `UTC`, `GMT` and names like `America/Argentina/Buenos_Aires` are valid timezones.
 - `$dateToString` returns 1 (Sunday) to 7 (Saturday) for `%w`, like `$dayOfWeek`, and `%` for `%%`, as in MongoDB. It used to return 0 to 6, and nothing for `%%`.
+- `$dateToString` returns the month of the date for `%b` and `%B` on a host in any timezone, as in MongoDB. It used to add the offset of the host (`2024-02-01T00:00Z` was `January` in New York).
 - `$addToSet` update operator keeps duplicates that are already in the array and always adds a new value (`3` added to `[1, 1, 2]` is `[1, 1, 2, 3]`, it used to change nothing), and adds repeated values in `$each` once when the field is missing, as in MongoDB.
 - `$strcasecmp` upper-cases ASCII letters only before it compares, as in MongoDB (`{ $strcasecmp: ["_", "a"] }` is `1`, not `-1`). Non-ASCII letters are compared as they are (`"é"` and `"É"` are not equal).
 - expression operators support passing arguments as single-valued array with string expression for unary operators.

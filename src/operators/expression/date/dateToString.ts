@@ -91,7 +91,7 @@ export const $dateToString = (obj: AnyObject, expr: Any, options: Options) => {
       case "abbr_month":
       case "full_month": {
         const month = name.startsWith("abbr") ? "short" : "long";
-        return date.toLocaleString("en-US", { month });
+        return date.toLocaleString("en-US", { month, timeZone: "UTC" });
       }
       default:
         return "%"; // percent_literal

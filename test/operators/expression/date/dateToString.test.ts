@@ -1,5 +1,8 @@
+import { afterEach, describe, expect, it } from "vitest";
+
+import { evalExpr } from "../../../../src/core";
 import { isDST } from "../../../../src/operators/expression/date/_internal";
-import { runTest, testPath } from "../../../support";
+import { DEFAULT_OPTS, runTest, testPath } from "../../../support";
 
 const date = new Date("2014-01-01T08:15:39.736Z");
 
@@ -110,4 +113,42 @@ runTest(testPath(import.meta.url), {
     // no specifiers
     [{ format: "text", date }, "text"]
   ]
+});
+
+describe("$dateToString month names", () => {
+  const { env } = (
+    globalThis as unknown as { process: { env: Record<string, string> } }
+  ).process;
+  const hostTimezone = env.TZ;
+
+  afterEach(() => {
+    if (hostTimezone === undefined) delete env.TZ;
+    else env.TZ = hostTimezone;
+  });
+
+  it.each(["UTC", "Asia/Seoul", "America/New_York"])(
+    "do not depend on the timezone of the host (%s)",
+    timezone => {
+      env.TZ = timezone;
+
+      const format = (date: string, format: string, timezone?: string) =>
+        evalExpr(
+          {},
+          { $dateToString: { date: new Date(date), format, timezone } },
+          DEFAULT_OPTS
+        );
+
+      expect(format("2024-01-31T20:00:00Z", "%d %b %Y")).toEqual("31 Jan 2024");
+      expect(format("2024-02-01T00:00:00Z", "%d %B %Y")).toEqual(
+        "01 February 2024"
+      );
+      // 19:00 on the last day, and 05:00 on the first day of the next month
+      expect(
+        format("2024-01-31T10:00:00Z", "%d %b %H:%M", "Asia/Seoul")
+      ).toEqual("31 Jan 19:00");
+      expect(
+        format("2024-01-31T20:00:00Z", "%d %b %H:%M", "Asia/Seoul")
+      ).toEqual("01 Feb 05:00");
+    }
+  );
 });
