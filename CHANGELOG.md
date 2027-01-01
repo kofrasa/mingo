@@ -24,6 +24,7 @@
 - `$addToSet` update operator keeps duplicates that are already in the array and always adds a new value (`3` added to `[1, 1, 2]` is `[1, 1, 2, 3]`, it used to change nothing), and adds repeated values in `$each` once when the field is missing, as in MongoDB.
 - `$strcasecmp` upper-cases ASCII letters only before it compares, as in MongoDB (`{ $strcasecmp: ["_", "a"] }` is `1`, not `-1`). Non-ASCII letters are compared as they are (`"é"` and `"É"` are not equal).
 - expression operators support passing arguments as single-valued array with string expression for unary operators.
+- `$indexOfArray` returns `-1` when the value is not found with a non-zero `start` index (`{ $indexOfArray: [["a", "b", "c"], "a", 1] }` is `-1`, not `0`), as in MongoDB.
 - `$count` stage returns no document when it receives none (it used to return `{ total: 0 }`), as in MongoDB.
 - `$not` expression operator returns `false` for `""` in strict mode, like the other boolean operators and MongoDB. With `useStrictMode: false` it is still `true`.
 - `$project` and `find()` projections accept an included `_id` next to exclusions (`{ _id: 1, qty: 0 }`), as in MongoDB.

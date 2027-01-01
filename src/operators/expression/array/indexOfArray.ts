@@ -43,5 +43,6 @@ export const $indexOfArray = (
   if (start > end) return -1;
 
   const input = start > 0 || end < arr.length ? arr.slice(start, end) : arr;
-  return input.findIndex((v: Any) => isEqual(v, search)) + start;
+  const index = input.findIndex((v: Any) => isEqual(v, search));
+  return index > -1 ? index + start : -1;
 };
