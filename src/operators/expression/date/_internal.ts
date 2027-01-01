@@ -1,6 +1,6 @@
 import { evalExpr } from "../../../core/_internal";
 import { Any, Options } from "../../../types";
-import { assert, isDate } from "../../../util";
+import { assert, isDate, isNil, isObject } from "../../../util";
 
 export const TIME_UNITS = [
   "year",
@@ -309,6 +309,24 @@ export function computeDate(obj: Any, expr: Any, options: Options): Date {
   if (d.timezone) adjustDate(date, parseTimezone(d.timezone, date));
 
   return date;
+}
+
+/**
+ * Computes a number from a date expression. Returns null when there is no date, or when the timezone is null.
+ * @param obj The target object
+ * @param expr Any value that resolves to a valid date expression
+ * @param fn Computes the number from the date
+ */
+export function computeDatePart(
+  obj: Any,
+  expr: Any,
+  options: Options,
+  fn: (d: Date) => number
+): number | null {
+  const d = evalExpr(obj, expr, options);
+  if (isNil(d)) return null;
+  if (isObject(d) && (isNil(d.date) || d.timezone === null)) return null;
+  return fn(computeDate(obj, expr, options));
 }
 
 export function padDigits(n: number, digits: number): string {
