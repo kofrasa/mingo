@@ -51,16 +51,18 @@ describe("Summarising Arrays For First, Last, Minimum, Maximum & Average Values"
   ];
 
   it("returns documents now showing the daily summary open, low, high, close and average prices for each currency pair", () => {
+    // The source example uses Decimal128, but JavaScript numbers are binary doubles.
+    // $trunc operates on their exact represented values, which may be slightly smaller.
     expect(aggregate(current_pair_values, pipeline)).toEqual([
       {
         currencyPair: "USD/GBP",
         day: ISODate("2021-07-05T00:00:00.000Z"),
         summary: {
-          open: 0.71903411,
-          low: 0.71903411,
+          open: 0.7190341,
+          low: 0.7190341,
           high: 0.76783263,
-          close: 0.74998835,
-          average: 0.74275533
+          close: 0.74998834,
+          average: 0.74275532
         }
       },
       {
@@ -68,7 +70,7 @@ describe("Summarising Arrays For First, Last, Minimum, Maximum & Average Values"
         day: ISODate("2021-07-05T00:00:00.000Z"),
         summary: {
           open: 0.86739394,
-          low: 0.84647462,
+          low: 0.84647461,
           high: 0.88002736,
           close: 0.84811122,
           average: 0.86186929
