@@ -78,23 +78,17 @@ export function $bucket(
     // upper bound is exclusive so we remove it
     bounds.pop();
 
-    // add items in the default bucket if any
-    if (!isNil(defaultKey)) {
-      if (buckets.get(defaultKey)?.length) bounds.push(defaultKey);
-      else buckets.delete(defaultKey);
-    }
+    if (!isNil(defaultKey)) bounds.push(defaultKey);
 
-    assert(
-      buckets.size === bounds.length,
-      "bounds and groups must be of equal size."
+    // only buckets with at least one document are returned
+    return Lazy(bounds.filter(key => buckets.get(key)?.length)).map(
+      (key: string) => {
+        return {
+          ...(evalExpr(buckets.get(key), outputExpr, options) as AnyObject[]),
+          _id: key
+        };
+      }
     );
-
-    return Lazy(bounds).map((key: string) => {
-      return {
-        ...(evalExpr(buckets.get(key), outputExpr, options) as AnyObject[]),
-        _id: key
-      };
-    });
   };
 
   let iterator: Iterator;
