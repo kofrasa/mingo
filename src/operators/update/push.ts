@@ -62,15 +62,12 @@ export function $push(
         node,
         queries,
         (o: AnyObject, k: string) => {
-          const arr = o[k] as Any[];
+          // the modifiers apply to a new array as well.
+          const missing = o[k] === undefined;
+          if (missing) o[k] = [];
 
-          if (!isArray(arr)) {
-            if (arr === undefined) {
-              o[k] = clone(args.$each, options);
-              return true;
-            }
-            return false;
-          }
+          const arr = o[k] as Any[];
+          if (!isArray(arr)) return false;
 
           // take a copy of sufficient length.
           const prev = arr.slice(0, args.$slice || arr.length);
@@ -81,16 +78,18 @@ export function $push(
           arr.splice(pos, 0, ...(clone(args.$each, options) as Any[]));
 
           if (args.$sort) {
-            const sortKey = isObject(args.$sort)
-              ? Object.keys(args.$sort)[0]
-              : "";
-            const order: number = !sortKey
-              ? (args.$sort as number)
-              : (args.$sort as SortSpec)[sortKey];
-            const f = !sortKey
-              ? (a: Any) => a
-              : (a: Any) => resolve(a as AnyObject, sortKey);
-            arr.sort((a, b) => order * compare(f(a), f(b)));
+            const spec = args.$sort;
+            arr.sort((a, b) => {
+              if (!isObject(spec)) return (spec as number) * compare(a, b);
+              for (const key of Object.keys(spec)) {
+                const n = compare(
+                  resolve(a as AnyObject, key),
+                  resolve(b as AnyObject, key)
+                );
+                if (n !== 0) return (spec as SortSpec)[key] * n;
+              }
+              return 0;
+            });
           }
 
           // handle slicing
@@ -100,7 +99,7 @@ export function $push(
           }
 
           // detect change
-          return oldsize != arr.length || !isEqual(prev, arr);
+          return missing || oldsize != arr.length || !isEqual(prev, arr);
         },
         { descendArray: true, buildGraph: true }
       );

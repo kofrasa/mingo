@@ -453,4 +453,66 @@ describe(testPath(import.meta.url), () => {
       ]
     ]);
   });
+
+  it("runs the pipeline only on the documents matched by localField and foreignField", () => {
+    const products = [
+      { _id: "p1", store: "A", price: 5 },
+      { _id: "p2", store: "B", price: 7 },
+      { _id: "p3", store: "A", price: 9 }
+    ];
+    const result = aggregate(
+      [
+        { _id: 1, store: "A" },
+        { _id: 2, store: "B" },
+        { _id: 3, store: ["A", "B"] },
+        { _id: 4, store: "C" }
+      ],
+      [
+        {
+          $lookup: {
+            from: products,
+            localField: "store",
+            foreignField: "store",
+            pipeline: [{ $sort: { price: -1 } }, { $project: { price: 1 } }],
+            as: "products"
+          }
+        }
+      ],
+      DEFAULT_OPTS
+    );
+    expect(result.map(o => o.products)).toStrictEqual([
+      [
+        { _id: "p3", price: 9 },
+        { _id: "p1", price: 5 }
+      ],
+      [{ _id: "p2", price: 7 }],
+      [
+        { _id: "p3", price: 9 },
+        { _id: "p2", price: 7 },
+        { _id: "p1", price: 5 }
+      ],
+      []
+    ]);
+  });
+
+  it("returns a document once when a value is repeated in its foreignField", () => {
+    const orders = [
+      { _id: "o1", items: ["sku1", "sku1"] },
+      { _id: "o2", items: ["sku2"] }
+    ];
+    const lookup = {
+      from: orders,
+      localField: "sku",
+      foreignField: "items",
+      as: "orders"
+    };
+    const run = (stage: object) =>
+      aggregate([{ sku: "sku1" }], [{ $lookup: stage }], DEFAULT_OPTS)[0]
+        .orders;
+
+    expect(run(lookup)).toStrictEqual([orders[0]]);
+    expect(run({ ...lookup, pipeline: [{ $count: "n" }] })).toStrictEqual([
+      { n: 1 }
+    ]);
+  });
 });

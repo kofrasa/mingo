@@ -11,9 +11,21 @@ import { errExpectInteger, errExpectString } from "../_internal";
 
 const OP = "$indexOfBytes";
 
+/** Returns the number of bytes of the string in UTF-8. */
+const utf8Length = (s: string): number => {
+  let n = 0;
+  for (const c of s) {
+    const cp = c.codePointAt(0) as number;
+    n += cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+  }
+  return n;
+};
+
 /**
- * Searches a string for an occurrence of a substring and returns the UTF-8 code point index of the first occurence.
+ * Searches a string for an occurrence of a substring and returns the UTF-8 byte index (zero-based) of the first occurrence.
  * If the substring is not found, returns -1.
+ *
+ * See {@link https://www.mongodb.com/docs/manual/reference/operator/aggregation/indexOfBytes/}.
  */
 export const $indexOfBytes = (
   obj: AnyObject,
@@ -35,15 +47,29 @@ export const $indexOfBytes = (
   if (!isString(search)) return errExpectString(foe, `${OP} arg2 <search>`);
 
   const start = (args[2] as number) ?? 0;
-  const end = (args[3] as number) ?? str.length;
+  const strSize = utf8Length(str);
+  const end = (args[3] as number) ?? strSize;
 
   if (!isInteger(start) || start < 0)
     return errExpectInteger(foe, `${OP} arg3 <start>`, { min: 0 });
   if (!isInteger(end) || end < 0)
     return errExpectInteger(foe, `${OP} arg4 <end>`, { min: 0 });
 
-  if (start > end) return -1;
+  // only bytes from start to end are searched.
+  const limit = Math.min(end, strSize);
+  if (start > limit) return -1;
+  if (search === "") return start;
 
-  const index = str.substring(start, end).indexOf(search);
-  return index > -1 ? index + start : index;
+  const searchSize = utf8Length(search);
+  let bytePos = 0;
+  let prev = 0;
+  let index = str.indexOf(search);
+  while (index > -1) {
+    bytePos += utf8Length(str.slice(prev, index));
+    if (bytePos + searchSize > limit) return -1;
+    if (bytePos >= start) return bytePos;
+    prev = index;
+    index = str.indexOf(search, index + 1);
+  }
+  return -1;
 };
