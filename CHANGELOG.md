@@ -29,6 +29,7 @@
 - `$not` expression operator returns `false` for `""` in strict mode, like the other boolean operators and MongoDB. With `useStrictMode: false` it is still `true`.
 - `$project` and `find()` projections accept an included `_id` next to exclusions (`{ _id: 1, qty: 0 }`), as in MongoDB.
 - `$comment` is ignored in query criteria, as in MongoDB. It used to throw an "unknown top level operator" error.
+- `$addFields` and `$set` stages add the fields of a nested document to the existing value, and to each item when it is an array (`{ $addFields: { a: { x: 9 } } }` for `a: { x: 1, y: 2 }` is `{ x: 9, y: 2 }`, not `{ x: 9 }`), as in MongoDB. Use `$literal` to replace the whole value.
 
 ## 7.2.8 / 2026-12-01
 
